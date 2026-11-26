@@ -1,0 +1,188 @@
+import { z } from "zod";
+import { isLocalDate } from "@/lib/dates";
+
+/**
+ * Persisted application state. Everything here is validated on load, so a
+ * corrupted or hand-edited localStorage entry can't crash the app.
+ * Statistics (XP, streaks, consistency) are deliberately NOT stored: they're
+ * derived from these records so they can never drift out of sync.
+ */
+
+export const localDateSchema = z.string().refine(isLocalDate, "Expected YYYY-MM-DD");
+const isoSchema = z.string().min(1);
+const idSchema = z.string().min(1).max(100);
+
+export const weekdaySchema = z.union([
+  z.literal(0), z.literal(1), z.literal(2), z.literal(3),
+  z.literal(4), z.literal(5), z.literal(6),
+]);
+
+export const scheduleSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("daily") }),
+  z.object({
+    kind: z.literal("weekdays"),
+    days: z.array(weekdaySchema).min(1).max(7),
+  }),
+  z.object({
+    kind: z.literal("weeklyTarget"),
+    timesPerWeek: z.number().int().min(1).max(7),
+  }),
+]);
+export type Schedule = z.infer<typeof scheduleSchema>;
+
+/** A schedule takes effect on `effectiveFrom`; earlier days keep older entries. */
+export const scheduleEntrySchema = z.object({
+  effectiveFrom: localDateSchema,
+  schedule: scheduleSchema,
+});
+export type ScheduleEntry = z.infer<typeof scheduleEntrySchema>;
+
+export const goalSchema = z.object({
+  label: z.string().min(1).max(120),
+  amount: z.number().positive().max(100_000).optional(),
+});
+export type Goal = z.infer<typeof goalSchema>;
+
+export const HABIT_CATEGORIES = ["coding", "fitness", "reading", "custom"] as const;
+export const habitCategorySchema = z.enum(HABIT_CATEGORIES);
+export type HabitCategory = z.infer<typeof habitCategorySchema>;
+
+export const HABIT_COLORS = ["teal", "blue", "violet", "amber", "rose", "slate"] as const;
+export const habitColorSchema = z.enum(HABIT_COLORS);
+export type HabitColor = z.infer<typeof habitColorSchema>;
+
+export const HABIT_ICONS = [
+  "code", "dumbbell", "book", "sparkles", "brush", "pen", "footprints", "brain", "music", "droplet",
+] as const;
+export const habitIconSchema = z.enum(HABIT_ICONS);
+export type HabitIcon = z.infer<typeof habitIconSchema>;
+
+export const habitSchema = z.object({
+  id: idSchema,
+  name: z.string().min(1).max(60),
+  description: z.string().max(280).optional(),
+  category: habitCategorySchema,
+  identity: z.string().max(140).optional(),
+  icon: habitIconSchema,
+  color: habitColorSchema,
+  scheduleHistory: z.array(scheduleEntrySchema).min(1),
+  minimumGoal: goalSchema,
+  fullGoal: goalSchema.optional(),
+  unit: z.string().max(20).optional(),
+  /** Coding habits are completed automatically by challenges and sessions. */
+  track: z.literal("coding").optional(),
+  archived: z.boolean(),
+  isExample: z.boolean(),
+  notes: z.string().max(1000).optional(),
+  createdAt: isoSchema,
+  createdOn: localDateSchema,
+});
+export type Habit = z.infer<typeof habitSchema>;
+
+export const completionLevelSchema = z.enum(["minimum", "full"]);
+export type CompletionLevel = z.infer<typeof completionLevelSchema>;
+
+export const completionSourceSchema = z.enum(["manual", "challenge", "session"]);
+export type CompletionSource = z.infer<typeof completionSourceSchema>;
+
+/** At most one completion per (habit, date, source). The effective level is the max. */
+export const completionSchema = z.object({
+  id: idSchema,
+  habitId: idSchema,
+  date: localDateSchema,
+  level: completionLevelSchema,
+  source: completionSourceSchema,
+  quantity: z.number().nonnegative().max(100_000).optional(),
+  note: z.string().max(500).optional(),
+  createdAt: isoSchema,
+  updatedAt: isoSchema,
+});
+export type Completion = z.infer<typeof completionSchema>;
+
+export const answerSchema = z.object({
+  questionId: idSchema,
+  selectedOptionId: z.string().min(1).max(20),
+  correct: z.boolean(),
+  answeredAt: isoSchema,
+});
+export type Answer = z.infer<typeof answerSchema>;
+
+export const challengeKindSchema = z.enum(["daily", "practice", "review"]);
+export type ChallengeKind = z.infer<typeof challengeKindSchema>;
+
+export const challengeAttemptSchema = z.object({
+  /** Daily attempts use a deterministic id (`daily:java:2026-01-31`) so a day can only be rewarded once. */
+  id: idSchema,
+  kind: challengeKindSchema,
+  date: localDateSchema,
+  language: z.literal("java"),
+  questionIds: z.array(idSchema).min(1).max(20),
+  answers: z.array(answerSchema),
+  startedAt: isoSchema,
+  completedAt: isoSchema.optional(),
+  /** Question bank version the attempt was generated from. */
+  contentVersion: z.number().int().positive(),
+});
+export type ChallengeAttempt = z.infer<typeof challengeAttemptSchema>;
+
+export const SESSION_ACTIVITY_TYPES = [
+  "tutorial", "exercise", "project", "interview", "debugging", "docs", "review",
+] as const;
+export const sessionActivitySchema = z.enum(SESSION_ACTIVITY_TYPES);
+export type SessionActivity = z.infer<typeof sessionActivitySchema>;
+
+export const codingSessionSchema = z.object({
+  id: idSchema,
+  date: localDateSchema,
+  durationMinutes: z.number().int().min(1).max(24 * 60),
+  activity: sessionActivitySchema,
+  project: z.string().max(80).optional(),
+  topic: z.string().max(80).optional(),
+  notes: z.string().max(1000).optional(),
+  createdAt: isoSchema,
+});
+export type CodingSession = z.infer<typeof codingSessionSchema>;
+
+export const CAREER_GOALS = [
+  "first-job", "better-job", "interviews", "school", "level-up", "curious",
+] as const;
+export const careerGoalSchema = z.enum(CAREER_GOALS);
+export type CareerGoal = z.infer<typeof careerGoalSchema>;
+
+export const profileSchema = z.object({
+  displayName: z.string().max(40).optional(),
+  timeZone: z.string().min(1).max(64),
+  weekStartsOn: weekdaySchema,
+  onboardingCompleted: z.boolean(),
+  careerGoal: careerGoalSchema.optional(),
+  language: z.literal("java"),
+  /** Topic ids the user is currently studying. Empty = everything they've unlocked. */
+  learningTopics: z.array(z.string().max(40)).max(40),
+  dailyMinutes: z.number().int().min(5).max(240),
+  theme: z.enum(["system", "light", "dark"]),
+  createdAt: isoSchema,
+});
+export type Profile = z.infer<typeof profileSchema>;
+
+export const questionReportSchema = z.object({
+  id: idSchema,
+  questionId: idSchema,
+  contentVersion: z.number().int().positive(),
+  reason: z.enum(["incorrect", "unclear", "typo", "other"]),
+  note: z.string().max(500).optional(),
+  createdAt: isoSchema,
+});
+export type QuestionReport = z.infer<typeof questionReportSchema>;
+
+export const STATE_VERSION = 1 as const;
+
+export const appStateSchema = z.object({
+  version: z.literal(STATE_VERSION),
+  profile: profileSchema,
+  habits: z.array(habitSchema),
+  completions: z.array(completionSchema),
+  attempts: z.array(challengeAttemptSchema),
+  sessions: z.array(codingSessionSchema),
+  reports: z.array(questionReportSchema),
+});
+export type AppState = z.infer<typeof appStateSchema>;
