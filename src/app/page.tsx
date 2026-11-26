@@ -1,69 +1,267 @@
-import Image from "next/image";
+import { ArrowRight, CalendarDays, Check, Code, Gauge, Layers, ShieldCheck } from "lucide-react";
+import { LogoMark, Wordmark } from "@/components/brand/logo";
+import { ButtonLink } from "@/components/ui/button";
+import { getQuestion, QUESTIONS } from "@/content/bank";
+import { seededRandom } from "@/domain/challenge";
+import { CodeBlock, CodeText } from "@/features/code/code-block";
 
-export default function Home() {
+const PREVIEW_ID = "java-string-concat-order";
+
+export default function LandingPage() {
+  const preview = getQuestion(PREVIEW_ID)!;
+  const verified = QUESTIONS.filter((q) => q.checks.length > 0).length;
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+    <div className="min-h-dvh">
+      <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
+        <Wordmark />
+        <nav aria-label="Primary" className="flex items-center gap-2">
+          <ButtonLink href="/today" variant="ghost" size="sm">
+            Open app
+          </ButtonLink>
+          <ButtonLink href="/start" size="sm">
+            Start free
+          </ButtonLink>
+        </nav>
+      </header>
+
+      <main>
+        {/* Hero */}
+        <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-10 lg:grid-cols-[1.05fr_1fr] lg:pt-16">
+          <div>
+            <p className="font-pixel text-xs uppercase tracking-wider text-accent">For developers who want to show up</p>
+            <h1 className="mt-4 font-display text-[2.6rem] font-bold leading-[1.05] tracking-tight sm:text-6xl">
+              Become a better developer, <span className="text-accent">five minutes at a time.</span>
+            </h1>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted">
+              BitByBit is a daily learning habit for developers: short Java challenges with real explanations, flexible goals that survive busy weeks, and
+              a calendar that shows every bit of progress.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <ButtonLink href="/start" size="lg">
+                Start your first challenge <ArrowRight size={18} aria-hidden="true" />
+              </ButtonLink>
+              <span className="text-sm text-faint">Free · no account needed</span>
+            </div>
+          </div>
+
+          <ChallengePreview question={preview} />
+        </section>
+
+        {/* How it works */}
+        <section className="border-y border-line bg-surface/60">
+          <div className="mx-auto max-w-6xl px-5 py-20">
+            <h2 className="font-display text-3xl font-bold tracking-tight">Small enough for your worst day.</h2>
+            <p className="mt-3 max-w-2xl text-muted">
+              You already know what you should be studying. The hard part is doing it on the days work, commuting, and fatigue get in the way.
+            </p>
+            <ol className="mt-10 grid gap-5 md:grid-cols-3">
+              <Step n={1} icon={<Code size={20} />} title="Do the daily challenge">
+                Five questions, about four minutes: predict the output, spot the bug, choose the right data structure. Every answer comes with an explanation.
+              </Step>
+              <Step n={2} icon={<Layers size={20} />} title="Hit your minimum, or your full goal">
+                The challenge is your minimum. Log a longer coding session (your project, a course, interview prep) to complete the full goal.
+              </Step>
+              <Step n={3} icon={<CalendarDays size={20} />} title="Watch the bits add up">
+                Every completed activity becomes a bit in your calendar. Streaks follow your schedule, so rest days never break them.
+              </Step>
+            </ol>
+          </div>
+        </section>
+
+        {/* Bit Calendar */}
+        <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-20 lg:grid-cols-2">
+          <div>
+            <h2 className="font-display text-3xl font-bold tracking-tight">Consistency you can see.</h2>
+            <p className="mt-3 text-muted">
+              The Bit Calendar turns showing up into something visible. Minimum days and full days look different, so a five-minute day still counts. It
+              just doesn&apos;t pretend to be a two-hour one.
+            </p>
+            <ul className="mt-6 flex flex-col gap-3 text-[0.95rem]">
+              <Bullet>Schedules that fit your life: every day, specific days, or 3× a week</Bullet>
+              <Bullet>Missed a day? Tomorrow&apos;s challenge is a gentle way back. No guilt trips.</Bullet>
+              <Bullet>Questions you miss come back later for review</Bullet>
+            </ul>
+          </div>
+          <IllustrativeCalendar />
+        </section>
+
+        {/* Philosophy */}
+        <section className="border-y border-line bg-surface/60">
+          <div className="mx-auto max-w-6xl px-5 py-20">
+            <h2 className="font-display text-3xl font-bold tracking-tight">Built on systems, not willpower.</h2>
+            <p className="mt-3 max-w-2xl text-muted">Inspired by the habit-building ideas popularized by James Clear&apos;s <em>Atomic Habits</em>.</p>
+            <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              <Principle title="Obvious">Open the app and see exactly one next step.</Principle>
+              <Principle title="Easy">A minimum goal you can finish on a bad day.</Principle>
+              <Principle title="Satisfying">Instant feedback, and a new bit every time you show up.</Principle>
+              <Principle title="Never miss twice">Missing a day is normal. Coming back is what matters.</Principle>
+            </div>
+          </div>
+        </section>
+
+        {/* Trust */}
+        <section className="mx-auto max-w-6xl px-5 py-20">
+          <div className="grid gap-5 md:grid-cols-3">
+            <Feature icon={<ShieldCheck size={20} />} title="Verified questions">
+              Every question is original. {verified} of {QUESTIONS.length} have code that we compile and run on a real JDK to check the answer.
+            </Feature>
+            <Feature icon={<Gauge size={20} />} title="Complements what you use">
+              BitByBit doesn&apos;t replace LeetCode, courses, or tutorials. It helps you keep practicing between them.
+            </Feature>
+            <Feature icon={<LogoMark size={20} className="text-accent" />} title="Private by default">
+              During early access, your progress stays in your browser. No account and no tracking.
+            </Feature>
+          </div>
+        </section>
+
+        {/* FAQ */}
+        <section className="border-t border-line bg-surface/60">
+          <div className="mx-auto max-w-3xl px-5 py-20">
+            <h2 className="font-display text-3xl font-bold tracking-tight">Questions</h2>
+            <dl className="mt-8 flex flex-col divide-y divide-line">
+              <Faq q="Is it free?">Yes. BitByBit is free during early access, and the core daily habit will stay free.</Faq>
+              <Faq q="Which languages are supported?">Java fundamentals today, from variables to collections, exceptions, and generics. More languages will follow based on demand.</Faq>
+              <Faq q="I'm a complete beginner. Is this for me?">
+                If you&apos;re learning Java, yes. Tell us which topics you&apos;ve covered and the daily challenge sticks to those.
+              </Faq>
+              <Faq q="Where is my data stored?">
+                In your browser&apos;s local storage, for now. You can export it anytime. Accounts with sync across devices are on the way.
+              </Faq>
+              <Faq q="Does it use AI to generate questions?">No. Daily challenges come from a curated, reviewed question bank, and no AI calls are made when you practice.</Faq>
+            </dl>
+          </div>
+        </section>
+
+        <section className="mx-auto flex max-w-6xl flex-col items-center px-5 py-24 text-center">
+          <LogoMark size={40} />
+          <h2 className="mt-6 font-display text-4xl font-bold tracking-tight">Your first bit takes four minutes.</h2>
+          <ButtonLink href="/start" size="lg" className="mt-8">
+            Start now <ArrowRight size={18} aria-hidden="true" />
+          </ButtonLink>
+        </section>
       </main>
+
+      <footer className="border-t border-line">
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-8 text-sm text-faint sm:flex-row sm:justify-between">
+          <span>BitByBit · Become better, bit by bit.</span>
+          <span>Early access</span>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+function ChallengePreview({ question }: { question: NonNullable<ReturnType<typeof getQuestion>> }) {
+  return (
+    <figure className="relative">
+      <div className="rounded-[var(--radius-xl)] border border-line bg-surface p-5 shadow-md sm:p-6">
+        <div className="flex items-center gap-1.5" aria-hidden="true">
+          {[1, 1, 0, 0, 0].map((f, i) => (
+            <span key={i} className={`h-2.5 flex-1 rounded-[3px] ${f ? "bg-accent-fill" : i === 2 ? "bg-surface-3 ring-2 ring-accent-fill ring-offset-1 ring-offset-surface" : "bg-surface-3"}`} />
+          ))}
+        </div>
+        <div className="mt-5 flex gap-2 text-xs font-semibold">
+          <span className="rounded-full bg-accent-soft px-2 py-0.5 text-accent">Strings</span>
+          <span className="rounded-full bg-surface-2 px-2 py-0.5 text-muted">Java</span>
+        </div>
+        <p className="mt-3 font-display text-lg font-semibold">{question.prompt}</p>
+        <CodeBlock code={question.code!} className="mt-3" label="Example code" />
+        <ul className="mt-4 grid grid-cols-2 gap-2">
+          {question.options.map((o, i) => (
+            <li
+              key={o.id}
+              className={`flex items-center gap-2 rounded-[var(--radius-md)] border-2 px-3 py-2.5 ${o.id === question.correctOptionId ? "border-success bg-success-soft" : "border-line"}`}
+            >
+              <span className="grid size-5 place-items-center rounded-[4px] border border-line-strong text-[0.65rem] font-bold text-muted">
+                {o.id === question.correctOptionId ? <Check size={12} className="text-success" aria-label="correct" /> : i + 1}
+              </span>
+              <CodeText text={o.text} />
+            </li>
+          ))}
+        </ul>
+        <p className="mt-4 rounded-[var(--radius-md)] bg-success-soft p-3 text-sm text-ink/90">{question.explanation}</p>
+      </div>
+      <figcaption className="mt-3 text-center text-xs text-faint">A real question from the daily challenge</figcaption>
+    </figure>
+  );
+}
+
+function IllustrativeCalendar() {
+  const rand = seededRandom(7);
+  const weeks = 20;
+  const cells = Array.from({ length: weeks * 7 }, (_, i) => {
+    const w = Math.floor(i / 7);
+    const r = rand();
+    const ramp = 0.25 + (w / weeks) * 0.6; // gets more consistent over time
+    if (r > ramp) return 0;
+    return 1 + Math.floor(rand() * Math.min(4, 1 + w / 4));
+  });
+  const bg = ["var(--bit-0)", "var(--bit-1)", "var(--bit-2)", "var(--bit-3)", "var(--bit-4)"];
+  return (
+    <figure className="rounded-[var(--radius-xl)] border border-line bg-surface p-6 shadow-md">
+      <div className="overflow-x-auto">
+        <div className="inline-grid grid-flow-col grid-rows-7 gap-[3px]" aria-hidden="true">
+          {cells.map((v, i) => (
+            <span key={i} className="block size-[14px] rounded-[3px]" style={{ background: bg[Math.min(4, v)] }} />
+          ))}
+        </div>
+      </div>
+      <figcaption className="mt-4 text-xs text-faint">Illustration of a Bit Calendar filling in over 20 weeks. Not real user data.</figcaption>
+    </figure>
+  );
+}
+
+function Step({ n, icon, title, children }: { n: number; icon: React.ReactNode; title: string; children: React.ReactNode }) {
+  return (
+    <li className="rounded-[var(--radius-lg)] border border-line bg-surface p-6">
+      <div className="flex items-center justify-between">
+        <span className="grid size-10 place-items-center rounded-[10px] bg-accent-soft text-accent" aria-hidden="true">
+          {icon}
+        </span>
+        <span className="font-pixel text-sm text-faint">0{n}</span>
+      </div>
+      <h3 className="mt-5 font-display text-lg font-semibold">{title}</h3>
+      <p className="mt-2 text-[0.95rem] leading-relaxed text-muted">{children}</p>
+    </li>
+  );
+}
+
+function Bullet({ children }: { children: React.ReactNode }) {
+  return (
+    <li className="flex gap-3">
+      <span className="mt-1.5 block size-2.5 shrink-0 rounded-[2px] bg-accent-fill" aria-hidden="true" />
+      {children}
+    </li>
+  );
+}
+
+function Principle({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-[var(--radius-lg)] border border-line bg-surface p-5">
+      <h3 className="font-display font-semibold text-accent">{title}</h3>
+      <p className="mt-2 text-sm text-muted">{children}</p>
+    </div>
+  );
+}
+
+function Feature({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <span className="grid size-10 place-items-center rounded-[10px] bg-accent-soft text-accent" aria-hidden="true">
+        {icon}
+      </span>
+      <h3 className="mt-4 font-display font-semibold">{title}</h3>
+      <p className="mt-1.5 text-sm leading-relaxed text-muted">{children}</p>
+    </div>
+  );
+}
+
+function Faq({ q, children }: { q: string; children: React.ReactNode }) {
+  return (
+    <div className="py-5">
+      <dt className="font-semibold">{q}</dt>
+      <dd className="mt-1.5 text-muted">{children}</dd>
     </div>
   );
 }

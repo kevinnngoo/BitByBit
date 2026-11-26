@@ -1,0 +1,38 @@
+# Architecture
+
+Modular monolith in one Next.js app: public landing page + app routes.
+
+```
+src/
+  app/                  routes: / (landing), /start (onboarding), (app)/today|practice|challenge|progress|profile
+  domain/               pure business logic, no React or storage
+    types.ts            Zod schemas = source of truth for persisted state
+    schedule.ts         schedules + history ("which schedule applied on date X")
+    completions.ts      upsert/undo/dedupe; effective level across sources
+    progress.ts         day status, streaks, consistency, week progress
+    challenge.ts        deterministic selection, answering, scoring, mistakes, topic standing
+    xp.ts               derived XP + levels
+    state.ts            state transitions (onboarding, logging, challenges, sessions, habit CRUD)
+  content/              question bank (TS data validated by Zod) + JDK verification test
+  storage/local.ts      versioned localStorage (parse/migrate/validate/backup)
+  store/app-store.ts    React binding: useSyncExternalStore, dispatch(pureTransition), cross-tab sync
+  features/             UI by feature (today, challenge, practice, progress, profile, calendar, onboarding)
+  components/           brand + UI primitives (Button, Card, Dialog, ...)
+  lib/                  dates (timezone-safe LocalDate math), theme, cn
+e2e/                    Playwright journeys (desktop + mobile)
+```
+
+## Key decisions
+- **Derived stats.** XP, streaks, and consistency are computed from records, so rewards are idempotent and can't drift.
+- **Completions by source.** `manual | challenge | session`, unique per habit-day-source; effective level = max.
+- **LocalDate strings** for habit days; UTC-based calendar arithmetic (no DST bugs); `Intl` for "today in zone".
+- **Deterministic daily challenge** id `daily:java:<date>`, seeded selection; question ids are frozen on the attempt so refresh/resume is stable.
+- **Persistence boundary.** Domain transitions are `(state, ctx) => state`. Moving to Supabase means
+  replacing `storage/` + `store/` with server actions that run the same validation and transitions
+  server-side (rewards must be validated server-side then).
+- **Cache Components.** All pages prerender a static shell; user data loads client-side.
+- **No syntax-highlighting dependency.** A small Java tokenizer (`features/code/highlight.ts`).
+
+## Planned DB mapping (Phase 4)
+profiles, habits (+ habit_schedules), completions (unique habit_id,date,source), challenge_attempts
+(unique user_id,id), question_answers, coding_sessions, question_reports. RLS: `user_id = auth.uid()` on all.

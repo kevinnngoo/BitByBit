@@ -1,0 +1,61 @@
+# BitByBit: project instructions
+
+@AGENTS.md
+
+## Mission
+A daily learning habit app for developers: "Become a better developer, five minutes at a time."
+Niche-first launch: aspiring/junior developers and CS students practicing Java. Long-term: a broader
+Atomic Habits–inspired growth platform. Every feature must help people stay consistent.
+
+## Current priorities (in order)
+1. Phase 4 production foundation: Supabase auth + Postgres + RLS, guest-to-account migration, deploy (needs owner approval: Supabase/Vercel accounts).
+2. Simple feedback channel that reaches the team (question reports are currently stored on-device only).
+3. Grow the question bank from 52 toward 100–200 with verified checks.
+See `docs/ROADMAP.md` and `docs/BACKLOG.md`.
+
+## Stack
+Next.js 16 App Router (Cache Components on) · React 19 · TypeScript strict · Tailwind v4 · Zod 4 ·
+Vitest + Testing Library · Playwright · lucide-react · self-hosted fonts via @fontsource.
+Next 16 differs from older versions: read `node_modules/next/dist/docs/` before using new APIs.
+
+## Commands
+- `npm run dev`: dev server
+- `npm run check`: typecheck + lint + unit tests + production build (run before every commit)
+- `npm test`: unit tests (Vitest)
+- `npm run verify:questions`: compiles and runs every question check on a real JDK (needs `java`/`javac`)
+- `npm run build && npm run test:e2e`: Playwright (set `PW_CHANNEL=chrome` to use installed Chrome)
+
+## Architecture rules
+- Business logic lives in `src/domain/` as **pure functions** taking explicit `today`/`now`. No React, no storage.
+- `src/storage/` is the persistence boundary; `src/store/` wires it to React. UI never touches localStorage directly.
+- UI is in `src/features/<feature>/`; shared primitives in `src/components/`.
+- Statistics (XP, streaks, consistency) are **derived**, never stored, so they can't drift or be double-awarded.
+- Dates: habit days are `LocalDate` strings ("YYYY-MM-DD") in the user's timezone. Never derive them by truncating UTC.
+- Colors/spacing come from tokens in `src/app/globals.css`. Don't hardcode hex values in components.
+
+## Business rules (tested; don't break)
+- One completion per (habit, date, source); effective level = max across sources (manual/challenge/session).
+- Minimum → full upgrades in place. Undo removes only the manual record.
+- One daily challenge per local date (`daily:java:YYYY-MM-DD`). Answers are write-once.
+- XP: daily 20 + 2/correct; habit min 10 / full 15 per habit-day; practice 5, max 2/day.
+- Streaks follow the schedule: unscheduled days are skipped, today never breaks a streak, weekly targets count weeks.
+- Consistency caps weekly-target credit and never penalizes today/the current week.
+- Schedule edits take effect today; history keeps the old schedule (`scheduleHistory`).
+- Backfill allowed up to 7 days; no future logging.
+
+## Content rules
+- Questions are original. Never copy course/platform question banks.
+- Code questions need `checks` that pass `npm run verify:questions`. Bump `version` when an answer changes.
+- No live AI calls for daily challenges.
+
+## Security & privacy
+- No secrets in git; use `.env.local` (see `.env.example`). Never expose service-role keys to the browser.
+- When a backend exists: RLS on every user table, verify the user server-side, never trust client user IDs.
+- Don't send journal/session notes or code to third parties without disclosure and consent.
+
+## Out of scope for the initial launch
+Arbitrary code execution, full curriculum, social features, native apps, fitness tracker, reading library,
+live AI features. Ask before: paid services, live payments, production deploys, destructive data/Git ops.
+
+## Tone
+No shame-based copy, no manipulative streak mechanics, no invented testimonials or user counts.

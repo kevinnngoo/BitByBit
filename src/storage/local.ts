@@ -1,0 +1,103 @@
+import { createInitialState } from "@/domain/state";
+import { appStateSchema, type AppState } from "@/domain/types";
+import { dedupeCompletions } from "@/domain/completions";
+
+/**
+ * Versioned localStorage persistence for the guest prototype.
+ *
+ * The storage boundary is small on purpose: `parseStoredState` / `serializeState`
+ * are pure, so a database-backed repository can replace localStorage later
+ * without touching business logic.
+ *
+ * Invalid data is never silently thrown away: the raw value is copied to a
+ * backup key and the UI is told so it can offer an export.
+ */
+
+export const STORAGE_KEY = "bitbybit:state";
+export const BACKUP_PREFIX = "bitbybit:backup:";
+
+export type LoadIssue = "corrupt" | "newer-version";
+
+export interface LoadResult {
+  state: AppState;
+  issue?: LoadIssue;
+}
+
+type Migration = (raw: Record<string, unknown>) => Record<string, unknown>;
+
+/** migrations[n] upgrades a version-n object to version n+1. */
+const MIGRATIONS: Record<number, Migration> = {};
+
+function migrate(raw: Record<string, unknown>, target: number): Record<string, unknown> | null {
+  let current = raw;
+  let version = typeof current.version === "number" ? current.version : 0;
+  while (version < target) {
+    const step = MIGRATIONS[version];
+    if (!step) return null;
+    current = step(current);
+    version++;
+  }
+  return current;
+}
+
+export function parseStoredState(raw: string | null, now: string, timeZone: string): LoadResult {
+  if (raw === null) return { state: createInitialState(now, timeZone) };
+
+  let json: unknown;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    return { state: createInitialState(now, timeZone), issue: "corrupt" };
+  }
+  if (!json || typeof json !== "object") return { state: createInitialState(now, timeZone), issue: "corrupt" };
+
+  const target = createInitialState(now, timeZone).version;
+  const version = (json as { version?: unknown }).version;
+  if (typeof version === "number" && version > target) {
+    return { state: createInitialState(now, timeZone), issue: "newer-version" };
+  }
+
+  const migrated = migrate(json as Record<string, unknown>, target);
+  const parsed = migrated ? appStateSchema.safeParse(migrated) : null;
+  if (!parsed?.success) return { state: createInitialState(now, timeZone), issue: "corrupt" };
+
+  const state = parsed.data;
+  return { state: { ...state, completions: dedupeCompletions(state.completions) } };
+}
+
+export function serializeState(state: AppState): string {
+  return JSON.stringify(state);
+}
+
+/** Browser-only helpers. */
+export const localRepository = {
+  read(): string | null {
+    try {
+      return window.localStorage.getItem(STORAGE_KEY);
+    } catch {
+      return null;
+    }
+  },
+  write(state: AppState): boolean {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, serializeState(state));
+      return true;
+    } catch {
+      return false; // quota exceeded or storage disabled
+    }
+  },
+  backup(raw: string, now: string): void {
+    try {
+      window.localStorage.setItem(`${BACKUP_PREFIX}${now}`, raw);
+    } catch {
+      // Best effort. The original value is still in STORAGE_KEY until the next write.
+    }
+  },
+  clear(): void {
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+  },
+};
