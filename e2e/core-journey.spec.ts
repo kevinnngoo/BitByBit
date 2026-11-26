@@ -10,7 +10,7 @@ async function onboard(page: Page) {
   await page.getByRole("button", { name: /Reading/ }).click();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Start my first challenge" }).click();
-  await expect(page).toHaveURL(/\/challenge\?daily=1/);
+  await expect(page).toHaveURL(/\/challenge\/?\?daily=1/);
 }
 
 async function answerAll(page: Page) {
