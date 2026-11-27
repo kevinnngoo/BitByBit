@@ -14,6 +14,8 @@ import { cn } from "@/lib/cn";
 import { applyTheme } from "@/lib/theme";
 import { dispatch, resetAll, useStore } from "@/store/app-store";
 import { HabitFormDialog } from "./habit-form";
+import { AccountCard, FeedbackCard } from "../account/account-card";
+import Link from "next/link";
 
 export function ProfileView() {
   const snap = useStore();
@@ -57,6 +59,11 @@ function Profile({ state }: { state: AppState }) {
         <h1 className="font-display text-2xl font-bold tracking-tight">Profile</h1>
         <p className="mt-1 text-muted">Habits, preferences, and your data.</p>
       </header>
+
+      <section aria-labelledby="account-title">
+        <SectionTitle id="account-title">Account</SectionTitle>
+        <AccountCard />
+      </section>
 
       <section aria-labelledby="habits-title">
         <SectionTitle
@@ -180,7 +187,7 @@ function Profile({ state }: { state: AppState }) {
         <SectionTitle id="data-title">Your data</SectionTitle>
         <Card className="flex flex-col gap-4">
           <p className="text-sm text-muted">
-            Everything is stored only in this browser. Nothing is sent to a server. Export a copy anytime. Accounts with sync across devices are coming.
+            Your progress is saved in this browser, and in your account if you&apos;re signed in. Export a copy anytime.
           </p>
           {state.reports.length > 0 && (
             <p className="text-sm text-muted">
@@ -196,6 +203,19 @@ function Profile({ state }: { state: AppState }) {
             </Button>
           </div>
         </Card>
+      </section>
+
+      <section aria-labelledby="feedback-title">
+        <SectionTitle id="feedback-title">Feedback</SectionTitle>
+        <FeedbackCard />
+        <p className="mt-4 flex gap-4 text-xs text-faint">
+          <Link href="/privacy" className="hover:text-ink hover:underline">
+            Privacy
+          </Link>
+          <Link href="/terms" className="hover:text-ink hover:underline">
+            Terms
+          </Link>
+        </p>
       </section>
 
       <HabitFormDialog open={editing !== null} onClose={() => setEditing(null)} habit={editing && editing !== "new" ? editing : undefined} onSave={save} />

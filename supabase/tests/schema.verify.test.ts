@@ -1,0 +1,109 @@
+/**
+ * Runs the real migration in an in-process Postgres (PGlite) with a minimal
+ * stand-in for Supabase's auth schema and roles, then checks row-level
+ * security and the save_state concurrency rules.
+ */
+import { PGlite } from "@electric-sql/pglite";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { beforeAll, describe, expect, it } from "vitest";
+
+const MIGRATIONS = join(__dirname, "..", "migrations");
+const ALICE = "00000000-0000-0000-0000-00000000000a";
+const BOB = "00000000-0000-0000-0000-00000000000b";
+
+let db: PGlite;
+
+/** Run `sql` as a Supabase role, optionally as a signed-in user. */
+async function as<T = Record<string, unknown>>(role: "anon" | "authenticated", user: string | null, sql: string, params: unknown[] = []) {
+  await db.exec(`reset role; select set_config('request.jwt.claim.sub', '${user ?? ""}', false); set role ${role};`);
+  try {
+    return (await db.query<T>(sql, params)).rows;
+  } finally {
+    await db.exec("reset role;");
+  }
+}
+
+beforeAll(async () => {
+  db = new PGlite();
+  await db.exec(`
+    create role anon nologin;
+    create role authenticated nologin;
+    create schema auth;
+    create table auth.users (id uuid primary key);
+    create function auth.uid() returns uuid language sql stable as
+      $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+    grant usage on schema auth, public to anon, authenticated;
+    grant execute on function auth.uid() to anon, authenticated;
+    alter default privileges in schema public grant select, insert, update, delete on tables to anon, authenticated;
+    alter default privileges in schema public grant usage on sequences to anon, authenticated;
+    insert into auth.users values ('${ALICE}'), ('${BOB}');
+  `);
+  for (const file of readdirSync(MIGRATIONS).sort()) {
+    await db.exec(readFileSync(join(MIGRATIONS, file), "utf8"));
+  }
+}, 60_000);
+
+const doc = (n: number) => JSON.stringify({ version: 1, n });
+
+describe("user_state", () => {
+  it("lets a user create and update only their own state, with revision checks", async () => {
+    const [{ save_state: r1 }] = await as<{ save_state: number }>("authenticated", ALICE, "select public.save_state($1::jsonb, 0)", [doc(1)]);
+    expect(r1).toBe(1);
+    const [{ save_state: r2 }] = await as<{ save_state: number }>("authenticated", ALICE, "select public.save_state($1::jsonb, 1)", [doc(2)]);
+    expect(r2).toBe(2);
+    // A stale device (still on revision 1) is rejected instead of overwriting.
+    await expect(as("authenticated", ALICE, "select public.save_state($1::jsonb, 1)", [doc(99)])).rejects.toThrow(/revision conflict/);
+    // A second "first save" is also a conflict.
+    await expect(as("authenticated", ALICE, "select public.save_state($1::jsonb, 0)", [doc(99)])).rejects.toThrow(/revision conflict/);
+
+    const rows = await as<{ state: { n: number } }>("authenticated", ALICE, "select state from public.user_state");
+    expect(rows.map((r) => r.state.n)).toEqual([2]);
+  });
+
+  it("hides other users' state", async () => {
+    await as("authenticated", BOB, "select public.save_state($1::jsonb, 0)", [doc(7)]);
+    const aliceSees = await as<{ user_id: string }>("authenticated", ALICE, "select user_id from public.user_state");
+    expect(aliceSees.map((r) => r.user_id)).toEqual([ALICE]);
+    expect(await as("anon", null, "select * from public.user_state")).toEqual([]);
+  });
+
+  it("blocks direct writes, even to your own row", async () => {
+    await expect(as("authenticated", ALICE, `update public.user_state set revision = 50 where user_id = '${ALICE}'`)).rejects.toThrow(/permission denied/);
+    await expect(as("authenticated", ALICE, `delete from public.user_state where user_id = '${BOB}'`)).rejects.toThrow(/permission denied/);
+    await expect(as("authenticated", ALICE, `insert into public.user_state (user_id, state) values ('${BOB}', '{"version":1}')`)).rejects.toThrow(/permission denied/);
+  });
+
+  it("rejects anonymous saves and malformed documents", async () => {
+    await expect(as("anon", null, "select public.save_state($1::jsonb, 0)", [doc(1)])).rejects.toThrow(/permission denied/);
+    await expect(as("authenticated", BOB, "select public.save_state($1::jsonb, 1)", ['["not","an","object"]'])).rejects.toThrow(/violates check constraint/);
+    await expect(as("authenticated", BOB, "select public.save_state($1::jsonb, 1)", ['{"no":"version"}'])).rejects.toThrow(/violates check constraint "state_has_version"/);
+  });
+});
+
+describe("feedback", () => {
+  it("accepts feedback only as yourself and never lets users read it back", async () => {
+    await as("authenticated", ALICE, "insert into public.feedback (kind, message) values ('idea', 'More SQL questions')");
+    await expect(
+      as("authenticated", ALICE, `insert into public.feedback (user_id, kind, message) values ('${BOB}', 'bug', 'spoofed')`),
+    ).rejects.toThrow(/row-level security/);
+    await expect(as("anon", null, "insert into public.feedback (kind, message) values ('bug', 'x')")).rejects.toThrow(/row-level security|permission denied|null value/);
+    expect(await as("authenticated", ALICE, "select * from public.feedback")).toEqual([]);
+  });
+
+  it("rate limits bursts", async () => {
+    for (let i = 0; i < 19; i++) await as("authenticated", ALICE, "insert into public.feedback (kind, message) values ('bug', 'x')");
+    await expect(as("authenticated", ALICE, "insert into public.feedback (kind, message) values ('bug', 'x')")).rejects.toThrow(/rate limit/);
+  });
+});
+
+describe("account deletion", () => {
+  it("deletes only the caller and cascades their data", async () => {
+    await as("authenticated", BOB, "select public.delete_my_account()");
+    const users = await db.query<{ id: string }>("select id from auth.users order by id");
+    expect(users.rows.map((r) => r.id)).toEqual([ALICE]);
+    const states = await db.query<{ user_id: string }>("select user_id from public.user_state");
+    expect(states.rows.map((r) => r.user_id)).toEqual([ALICE]);
+    await expect(as("anon", null, "select public.delete_my_account()")).rejects.toThrow(/permission denied/);
+  });
+});

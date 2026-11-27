@@ -110,7 +110,7 @@ export default function LandingPage() {
               BitByBit doesn&apos;t replace LeetCode, courses, or tutorials. It helps you keep practicing between them.
             </Feature>
             <Feature icon={<LogoMark size={20} className="text-accent" />} title="Private by default">
-              During early access, your progress stays in your browser. No account and no tracking.
+              No account needed to start, no ads, and no third-party trackers. Your progress stays in your browser unless you choose to sync it.
             </Feature>
           </div>
         </section>
@@ -126,7 +126,8 @@ export default function LandingPage() {
                 If you&apos;re learning Java, yes. Tell us which topics you&apos;ve covered and the daily challenge sticks to those.
               </Faq>
               <Faq q="Where is my data stored?">
-                In your browser&apos;s local storage, for now. You can export it anytime. Accounts with sync across devices are on the way.
+                In your browser by default, with no account needed. If you create an account, it&apos;s also synced so you can use BitByBit on any device.
+                You can export it or delete it anytime.
               </Faq>
               <Faq q="Does it use AI to generate questions?">No. Daily challenges come from a curated, reviewed question bank, and no AI calls are made when you practice.</Faq>
             </dl>
@@ -145,7 +146,15 @@ export default function LandingPage() {
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-8 text-sm text-faint sm:flex-row sm:justify-between">
           <span>BitByBit · Become better, bit by bit.</span>
-          <span>Early access</span>
+          <span className="flex gap-4">
+            <a href="/privacy" className="hover:text-ink">
+              Privacy
+            </a>
+            <a href="/terms" className="hover:text-ink">
+              Terms
+            </a>
+            <span>Early access</span>
+          </span>
         </div>
       </footer>
     </div>

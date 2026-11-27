@@ -8,7 +8,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["src/**/*.verify.test.ts"],
+    include: ["src/**/*.verify.test.ts", "supabase/**/*.verify.test.ts"],
     testTimeout: 300_000,
   },
 });

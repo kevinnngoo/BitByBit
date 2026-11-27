@@ -16,6 +16,7 @@ import type { AppState, ChallengeAttempt } from "@/domain/types";
 import { dailyChallengeXp, XP_RULES } from "@/domain/xp";
 import { cn } from "@/lib/cn";
 import { dispatch, useStore, useToday } from "@/store/app-store";
+import { submitFeedback } from "@/sync/engine";
 import { CodeBlock, CodeText } from "../code/code-block";
 
 const DIFFICULTY = { 1: "Easy", 2: "Medium", 3: "Tricky" } as const;
@@ -331,10 +332,12 @@ function ReportDialog({ open, onClose, questionId }: { open: boolean; onClose: (
   const [reason, setReason] = useState<"incorrect" | "unclear" | "typo" | "other">("incorrect");
   const [note, setNote] = useState("");
   const [sent, setSent] = useState(false);
+  const [delivered, setDelivered] = useState(false);
   const noteId = useId();
 
   function close() {
     setSent(false);
+    setDelivered(false);
     setNote("");
     onClose();
   }
@@ -343,7 +346,9 @@ function ReportDialog({ open, onClose, questionId }: { open: boolean; onClose: (
     <Dialog open={open} onClose={close} title="Report a problem with this question" description="Accurate content matters more than anything else here. Thanks for flagging it.">
       {sent ? (
         <div className="flex flex-col gap-4">
-          <p className="text-sm text-ink">Thanks! Your report is saved on this device. Reports will be sent to the BitByBit team once accounts launch.</p>
+          <p className="text-sm text-ink" role="status">
+            {delivered ? "Thanks! Your report was sent to the BitByBit team." : "Thanks! Your report is saved on this device. Sign in to send reports straight to the team."}
+          </p>
           <div className="flex justify-end">
             <Button onClick={close}>Done</Button>
           </div>
@@ -354,6 +359,8 @@ function ReportDialog({ open, onClose, questionId }: { open: boolean; onClose: (
           onSubmit={(e) => {
             e.preventDefault();
             dispatch((s, ctx) => reportQuestion(s, { questionId, reason, note: note.trim() || undefined }, ctx));
+            // Also send it to the team when signed in (best effort; the local copy is kept either way).
+            void submitFeedback({ kind: "bug", questionId, message: `[${reason}] ${note.trim() || "(no details)"}` }).then((r) => setDelivered(r.ok));
             setSent(true);
           }}
         >

@@ -75,6 +75,29 @@ export function actionContext(state: AppState): ActionContext {
   return { now: now.toISOString(), today: localDateInZone(userTimeZone(state), now), newId };
 }
 
+type ChangeListener = (state: AppState) => void;
+const changeListeners = new Set<ChangeListener>();
+
+/** Notified after every local (user-initiated) change. Used by cloud sync. */
+export function onLocalChange(listener: ChangeListener): () => void {
+  changeListeners.add(listener);
+  return () => changeListeners.delete(listener);
+}
+
+/** Current state, or null before the store has loaded. */
+export function getState(): AppState | null {
+  init();
+  return snapshot.status === "ready" ? snapshot.state : null;
+}
+
+/** Replace state with a copy from sync (no change notification, so it isn't pushed back). */
+export function replaceState(next: AppState) {
+  init();
+  const saved = localRepository.write(next);
+  snapshot = { status: "ready", state: next, saveFailed: !saved };
+  emit();
+}
+
 /** Apply a pure transition and persist the result. */
 export function dispatch(update: (state: AppState, ctx: ActionContext) => AppState): AppState | null {
   init();
@@ -85,6 +108,7 @@ export function dispatch(update: (state: AppState, ctx: ActionContext) => AppSta
   const saved = localRepository.write(next);
   snapshot = { status: "ready", state: next, saveFailed: !saved };
   emit();
+  for (const l of changeListeners) l(next);
   return next;
 }
 

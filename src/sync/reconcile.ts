@@ -1,0 +1,73 @@
+import type { AppState } from "@/domain/types";
+import { isEmptyState, mergeStates } from "./merge";
+
+/** The minimal cloud API the sync logic needs. Implemented by Supabase in production and by fakes in tests. */
+export interface CloudAdapter {
+  load(): Promise<{ state: unknown; revision: number } | null>;
+  /** Save if the stored revision equals `expectedRevision` (0 = first save). Returns the new revision. */
+  save(state: AppState, expectedRevision: number): Promise<number>;
+}
+
+export class ConflictError extends Error {
+  constructor() {
+    super("revision conflict");
+    this.name = "ConflictError";
+  }
+}
+
+export class InvalidRemoteError extends Error {
+  constructor() {
+    super("The copy saved in your account couldn't be read");
+    this.name = "InvalidRemoteError";
+  }
+}
+
+export interface SyncResult {
+  state: AppState;
+  revision: number;
+}
+
+/**
+ * Bring local and cloud into agreement.
+ * - No cloud copy yet → upload local.
+ * - Cloud unchanged since our last sync → upload local (it's newest).
+ * - Cloud changed (another device, or first sign-in on this browser) → merge, then upload.
+ * Never overwrites a cloud copy it couldn't read. Retries once on a concurrent save.
+ */
+export async function reconcile(
+  local: AppState,
+  lastRevision: number,
+  adapter: CloudAdapter,
+  parse: (raw: unknown) => AppState | null,
+  attempt = 0,
+): Promise<SyncResult> {
+  try {
+    const remote = await adapter.load();
+    if (!remote) {
+      return { state: local, revision: await adapter.save(local, 0) };
+    }
+    const remoteState = parse(remote.state);
+    if (!remoteState) throw new InvalidRemoteError();
+
+    if (remote.revision === lastRevision) {
+      return { state: local, revision: await adapter.save(local, remote.revision) };
+    }
+    const merged = isEmptyState(local) ? remoteState : mergeStates(local, remoteState);
+    return { state: merged, revision: await adapter.save(merged, remote.revision) };
+  } catch (e) {
+    if (e instanceof ConflictError && attempt < 1) return reconcile(local, lastRevision, adapter, parse, attempt + 1);
+    throw e;
+  }
+}
+
+/** Push a local change. Falls back to a full reconcile if another device saved first. */
+export async function push(local: AppState, lastRevision: number, adapter: CloudAdapter, parse: (raw: unknown) => AppState | null): Promise<SyncResult> {
+  if (lastRevision > 0) {
+    try {
+      return { state: local, revision: await adapter.save(local, lastRevision) };
+    } catch (e) {
+      if (!(e instanceof ConflictError)) throw e;
+    }
+  }
+  return reconcile(local, lastRevision, adapter, parse);
+}

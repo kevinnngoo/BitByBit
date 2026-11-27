@@ -11,6 +11,7 @@ import { cn } from "@/lib/cn";
 import { applyTheme } from "@/lib/theme";
 import { useStore } from "@/store/app-store";
 import { TimerChip } from "@/features/focus/focus-view";
+import { startSync, useSyncStatus } from "@/sync/engine";
 import type { AppState } from "@/domain/types";
 
 const NAV: { href: string; label: string; icon: LucideIcon }[] = [
@@ -31,7 +32,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const state = snap.status === "ready" ? snap.state : null;
-  const needsOnboarding = state !== null && !state.profile.onboardingCompleted;
+  const sync = useSyncStatus();
+  // A signed-in user on a new device may have an account that hasn't been pulled yet.
+  const waitingForAccount = !sync.authChecked || (sync.phase === "syncing" && !!sync.email);
+  const needsOnboarding = state !== null && !state.profile.onboardingCompleted && !waitingForAccount;
+
+  useEffect(() => {
+    startSync();
+  }, []);
 
   useEffect(() => {
     if (needsOnboarding) router.replace("/start");
@@ -101,7 +109,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <TimerChip timer={state.timer} />
             </Link>
           )}
-          {state && !needsOnboarding ? children : <ShellSkeleton />}
+          {state && state.profile.onboardingCompleted ? children : <ShellSkeleton />}
         </main>
 
         {/* Mobile bottom nav */}
