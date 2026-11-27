@@ -3,8 +3,8 @@ import { QUESTIONS } from "./bank";
 import { TOPIC_BY_ID } from "./java-topics";
 
 describe("Java question bank", () => {
-  it("has at least 50 questions", () => {
-    expect(QUESTIONS.length).toBeGreaterThanOrEqual(50);
+  it("has at least 100 questions", () => {
+    expect(QUESTIONS.length).toBeGreaterThanOrEqual(100);
   });
 
   it("has unique ids", () => {
@@ -31,7 +31,8 @@ describe("Java question bank", () => {
           ? c.expected === correct
           : c.kind === "throws"
             ? correct === `Throws ${c.exception}`
-            : false,
+            : c.kind === "stdoutMatches", // nondeterministic output (e.g. hash codes), described in words
+
       );
       expect(match, `${q.id}: no check produces "${correct}"`).toBe(true);
     }

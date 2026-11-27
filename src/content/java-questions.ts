@@ -1,4 +1,6 @@
 import type { QuestionInput } from "./schema";
+import { program, UTIL, withTypes } from "./java-helpers";
+import { JAVA_QUESTIONS_2 } from "./java-questions-2";
 
 /**
  * BitByBit original Java question bank.
@@ -12,35 +14,6 @@ import type { QuestionInput } from "./schema";
  */
 
 export const JAVA_BANK_VERSION = 1;
-
-interface ProgramParts {
-  imports?: string[];
-  /** Static members placed inside `Main` (helper methods). */
-  members?: string;
-  /** Extra top-level types placed after `Main`. */
-  types?: string;
-}
-
-/** Wrap snippet statements in a runnable `Main` class. */
-function program(body: string, parts: ProgramParts = {}): string {
-  return [
-    ...(parts.imports ?? []).map((i) => `import ${i};`),
-    "public class Main {",
-    parts.members ?? "",
-    "  public static void main(String[] args) throws Exception {",
-    body,
-    "  }",
-    "}",
-    parts.types ?? "",
-  ].join("\n");
-}
-
-const UTIL = ["java.util.*"];
-
-/** Snippet that shows supporting types, then the statements run in main. */
-function withTypes(types: string, body: string): string {
-  return `${types.trim()}\n\n// inside main:\n${body.trim()}`;
-}
 
 // --- Shared snippets -------------------------------------------------------
 
@@ -132,7 +105,7 @@ const tagsTypes = (getterBody: string) => `class Post {
 
 // --- Questions -------------------------------------------------------------
 
-export const JAVA_QUESTIONS: QuestionInput[] = [
+const JAVA_QUESTIONS_1: QuestionInput[] = [
   // Variables & data types --------------------------------------------------
   {
     id: "java-int-division",
@@ -1718,3 +1691,5 @@ System.out.println(name.length());`,
     checks: [],
   },
 ];
+
+export const JAVA_QUESTIONS: QuestionInput[] = [...JAVA_QUESTIONS_1, ...JAVA_QUESTIONS_2];

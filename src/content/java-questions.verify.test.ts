@@ -82,6 +82,11 @@ describe("Java question checks (JDK)", () => {
         expect(r.exitCode, r.stderr).toBe(0);
         expect(r.stdout.replace(/\r\n/g, "\n").replace(/\n$/, "")).toBe(check.expected);
         break;
+      case "stdoutMatches":
+        expect(r.compiled, r.stderr).toBe(true);
+        expect(r.exitCode, r.stderr).toBe(0);
+        expect(r.stdout.replace(/\r\n/g, "\n").replace(/\n$/, "")).toMatch(new RegExp(`^(?:${check.pattern})$`));
+        break;
       case "throws": {
         expect(r.compiled, r.stderr).toBe(true);
         expect(r.exitCode).not.toBe(0);

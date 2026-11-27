@@ -37,6 +37,8 @@ const checkSchema = z.discriminatedUnion("kind", [
     expected: z.string(),
     stdin: z.string().optional(),
   }),
+  /** Program prints output matching `pattern` (a regular expression, full match). */
+  z.object({ kind: z.literal("stdoutMatches"), program: z.string(), pattern: z.string() }),
   /** Program compiles but throws `exception` (simple class name) at runtime. */
   z.object({ kind: z.literal("throws"), program: z.string(), exception: z.string() }),
   z.object({ kind: z.literal("compiles"), program: z.string() }),

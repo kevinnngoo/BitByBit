@@ -116,10 +116,13 @@ describe("daily challenge", () => {
   });
 
   it("fills a narrow topic first before topping up from others", () => {
-    const strings = QUESTIONS.filter((q) => q.topic === "strings").length;
-    expect(strings).toBeLessThan(5);
-    const ids = selectQuestions({ bank: QUESTIONS, topics: ["strings"], attempts: [], today: TODAY, seed: "y", count: 5, maxPerTopic: 5 });
-    expect(ids.filter((id) => getQuestion(id)!.topic === "strings")).toHaveLength(strings);
+    const counts = new Map<string, number>();
+    for (const q of QUESTIONS) counts.set(q.topic, (counts.get(q.topic) ?? 0) + 1);
+    const [topic, n] = [...counts].sort((a, b) => a[1] - b[1])[0];
+    expect(n).toBeLessThan(5);
+    const ids = selectQuestions({ bank: QUESTIONS, topics: [topic], attempts: [], today: TODAY, seed: "y", count: 5, maxPerTopic: 5 });
+    expect(ids).toHaveLength(5);
+    expect(ids.filter((id) => getQuestion(id)!.topic === topic)).toHaveLength(n);
   });
 
   it("prefers the user's chosen topics", () => {
