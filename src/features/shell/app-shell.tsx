@@ -1,6 +1,6 @@
 "use client";
 
-import { ChartColumn, Code, House, TriangleAlert, User, type LucideIcon } from "lucide-react";
+import { ChartColumn, Code, House, Timer, TriangleAlert, User, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
@@ -10,11 +10,13 @@ import { computeXp, levelInfo } from "@/domain/xp";
 import { cn } from "@/lib/cn";
 import { applyTheme } from "@/lib/theme";
 import { useStore } from "@/store/app-store";
+import { TimerChip } from "@/features/focus/focus-view";
 import type { AppState } from "@/domain/types";
 
 const NAV: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/today", label: "Today", icon: House },
   { href: "/practice", label: "Practice", icon: Code },
+  { href: "/focus", label: "Focus", icon: Timer },
   { href: "/progress", label: "Progress", icon: ChartColumn },
   { href: "/profile", label: "Profile", icon: User },
 ];
@@ -90,12 +92,21 @@ export function AppShell({ children }: { children: ReactNode }) {
           {snap.status === "ready" && snap.saveFailed && (
             <Banner>Your browser blocked saving. Progress from this session may not be kept after you close the tab.</Banner>
           )}
+          {state?.timer && !pathname.startsWith("/focus") && !focusMode && (
+            <Link
+              href="/focus"
+              className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-accent/30 bg-accent-soft px-4 py-2.5 text-sm font-semibold text-accent"
+            >
+              <span>Focus session in progress</span>
+              <TimerChip timer={state.timer} />
+            </Link>
+          )}
           {state && !needsOnboarding ? children : <ShellSkeleton />}
         </main>
 
         {/* Mobile bottom nav */}
         {!focusMode && (
-          <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+          <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
             {NAV.map((item) => {
               const active = isActive(pathname, item.href);
               return (

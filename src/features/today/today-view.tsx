@@ -203,8 +203,8 @@ function NextBit({
             <p className="mt-1 text-sm text-muted">Log {fullMinutes} minutes of coding (a project, a tutorial, interview prep) to fill today&apos;s bit.</p>
           </div>
           <div className="flex gap-2">
-            <ButtonLink href="/practice" variant="secondary">
-              Practice more
+            <ButtonLink href="/focus" variant="secondary">
+              Start timer
             </ButtonLink>
             <Button onClick={onLogSession}>
               <Timer size={16} aria-hidden="true" /> Log session

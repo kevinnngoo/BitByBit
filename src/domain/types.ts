@@ -174,6 +174,21 @@ export const questionReportSchema = z.object({
 });
 export type QuestionReport = z.infer<typeof questionReportSchema>;
 
+/** A running or paused focus timer. Time is tracked with timestamps, so it survives refreshes and background tabs. */
+export const focusTimerSchema = z.object({
+  startedAt: isoSchema,
+  /** Local date the session belongs to. */
+  startDate: localDateSchema,
+  plannedMinutes: z.number().int().min(1).max(240),
+  /** Time accumulated in earlier running stretches (before the latest pause). */
+  accumulatedMs: z.number().nonnegative(),
+  /** Set while running; absent while paused. */
+  runningSince: isoSchema.optional(),
+  activity: sessionActivitySchema,
+  project: z.string().max(80).optional(),
+});
+export type FocusTimer = z.infer<typeof focusTimerSchema>;
+
 export const STATE_VERSION = 1 as const;
 
 export const appStateSchema = z.object({
@@ -184,5 +199,7 @@ export const appStateSchema = z.object({
   attempts: z.array(challengeAttemptSchema),
   sessions: z.array(codingSessionSchema),
   reports: z.array(questionReportSchema),
+  /** Optional so state saved before the timer existed still loads unchanged. */
+  timer: focusTimerSchema.optional(),
 });
 export type AppState = z.infer<typeof appStateSchema>;

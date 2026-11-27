@@ -1,6 +1,8 @@
 "use client";
 
-import { Flame, Info } from "lucide-react";
+import { Flame, Info, Lock } from "lucide-react";
+import { QUESTIONS } from "@/content/bank";
+import { computeAchievements, weeklyRecap, type Achievement } from "@/domain/achievements";
 import { useMemo, useState } from "react";
 import { HabitIcon } from "@/components/habit-icon";
 import { Card, Pill, SectionTitle } from "@/components/ui/primitives";
@@ -86,6 +88,8 @@ function Progress({ state, today }: { state: AppState; today: LocalDate }) {
         {selectedDay && <DayDetail day={selectedDay} state={state} />}
       </Card>
 
+      <WeekRecapCard state={state} ctx={ctx} />
+
       <section aria-labelledby="habits-progress">
         <SectionTitle id="habits-progress">Habits</SectionTitle>
         <ul className="grid gap-3 sm:grid-cols-2">
@@ -114,6 +118,15 @@ function Progress({ state, today }: { state: AppState; today: LocalDate }) {
                 </li>
               );
             })}
+        </ul>
+      </section>
+
+      <section aria-labelledby="achievements-title">
+        <SectionTitle id="achievements-title">Achievements</SectionTitle>
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {computeAchievements(state, ctx, QUESTIONS).map((a) => (
+            <AchievementBadge key={a.id} a={a} />
+          ))}
         </ul>
       </section>
 
@@ -237,5 +250,77 @@ function RemoveSession({ id }: { id: string }) {
         Keep
       </button>
     </span>
+  );
+}
+
+function WeekRecapCard({ state, ctx }: { state: AppState; ctx: ProgressContext }) {
+  const { thisWeek, lastWeek } = weeklyRecap(state, ctx);
+  if (thisWeek.planned === 0 && lastWeek.planned === 0) return null;
+  return (
+    <Card className="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <p className="text-xs font-medium text-muted">This week</p>
+        <p className="font-display text-xl font-bold">
+          {thisWeek.done} <span className="text-sm font-medium text-faint">of {thisWeek.planned} planned</span>
+        </p>
+      </div>
+      <div>
+        <p className="text-xs font-medium text-muted">Last week</p>
+        <p className="font-display text-xl font-bold">
+          {lastWeek.done} <span className="text-sm font-medium text-faint">of {lastWeek.planned} planned</span>
+        </p>
+      </div>
+      <p className="max-w-xs text-sm text-muted">
+        {thisWeek.done >= thisWeek.planned && thisWeek.planned > 0
+          ? "Everything planned this week is done. Anything more is a bonus."
+          : lastWeek.planned > 0 && lastWeek.done >= lastWeek.planned
+            ? "Last week you did everything you planned. Same plan, one bit at a time."
+            : "Every planned bit you finish counts. The week isn't over."}
+      </p>
+    </Card>
+  );
+}
+
+function AchievementBadge({ a }: { a: Achievement }) {
+  return (
+    <li
+      className={cn(
+        "flex h-full flex-col gap-2 rounded-[var(--radius-lg)] border p-3.5",
+        a.earned ? "border-accent/40 bg-accent-soft/50" : "border-line bg-surface",
+      )}
+    >
+      <div className="flex items-center justify-between">
+        <AchievementGlyph earned={a.earned} />
+        {!a.earned && <Lock size={13} className="text-faint" aria-hidden="true" />}
+      </div>
+      <div>
+        <p className={cn("text-sm font-semibold", a.earned ? "text-ink" : "text-muted")}>
+          {a.title}
+          <span className="sr-only">{a.earned ? " (earned)" : " (not yet earned)"}</span>
+        </p>
+        <p className="mt-0.5 text-xs text-faint">{a.description}</p>
+      </div>
+      {!a.earned && a.progress && (
+        <div className="mt-auto">
+          <div className="h-1.5 overflow-hidden rounded-full bg-surface-3" aria-hidden="true">
+            <div className="h-full rounded-full bg-accent-fill" style={{ width: `${(a.progress.current / a.progress.target) * 100}%` }} />
+          </div>
+          <p className="mt-1 text-[0.68rem] text-faint">
+            {a.progress.current}/{a.progress.target}
+          </p>
+        </div>
+      )}
+    </li>
+  );
+}
+
+function AchievementGlyph({ earned }: { earned: boolean }) {
+  const cells = [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]];
+  return (
+    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+      {cells.map(([x, y]) => (
+        <rect key={`${x}${y}`} x={x * 7.5} y={y * 7.5} width="6.5" height="6.5" rx="1.5" fill={earned ? "var(--accent-fill)" : "var(--surface-3)"} />
+      ))}
+    </svg>
   );
 }

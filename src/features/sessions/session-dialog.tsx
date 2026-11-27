@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -136,7 +137,10 @@ export function SessionDialog({ open, onClose, state, today }: { open: boolean; 
           />
         </Field>
 
-        <div className="flex justify-end gap-2 pt-1">
+        <div className="flex items-center justify-end gap-2 pt-1">
+          <Link href="/focus" onClick={onClose} className="mr-auto text-sm font-medium text-accent hover:underline">
+            Or time it with Focus
+          </Link>
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>

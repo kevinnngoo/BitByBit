@@ -72,9 +72,9 @@ export function isDueOn(habit: Habit, date: LocalDate, ctx: ProgressContext): bo
 // Streaks
 // ---------------------------------------------------------------------------
 
-type Outcome = "hit" | "miss" | "pending";
+export type Outcome = "hit" | "miss" | "pending";
 
-interface Period {
+export interface Period {
   outcome: Outcome;
   start: LocalDate;
 }
@@ -85,7 +85,7 @@ interface Period {
  * Flexible schedules: one period per week (hit when the target was reached).
  * A schedule change mid-history is respected: each day/week uses the schedule active then.
  */
-function streakPeriods(habit: Habit, ctx: ProgressContext): Period[] {
+export function streakPeriods(habit: Habit, ctx: ProgressContext): Period[] {
   const periods: Period[] = [];
   if (ctx.today < habit.createdOn) return periods;
 
