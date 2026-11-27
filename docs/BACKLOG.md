@@ -1,13 +1,18 @@
 # Backlog
 
-## Next up
-- [ ] Supabase project + schema migration mirroring `src/domain/types.ts` (needs owner approval)
-- [ ] Auth (magic link) and guest→account import of localStorage state
-- [ ] Feedback/question reports sent to a server (currently stored on-device only)
-- [ ] Focus timer (start/pause/resume/cancel; survives refresh via start timestamp)
-- [ ] Questions: 52 → 100 (priority topics: collections, OOP, exceptions, interview fundamentals)
-- [ ] Privacy policy + terms drafts (flag for legal review)
-- [ ] Name/domain/trademark check for "BitByBit" before commercial branding
+## Needs the owner
+- [ ] Create a Supabase project, apply `supabase/migrations`, set env vars (see README)
+- [ ] Supabase Auth: site URL + redirect URL `https://<domain>/auth/callback`; custom SMTP before real users (built-in email is rate limited)
+- [ ] Vercel project + domain; approve first deploy
+- [ ] Fill placeholders in /privacy and /terms; legal review
+- [ ] Name/domain/trademark check for "BitByBit"
+
+## Next up (code)
+- [ ] Privacy-conscious product analytics (activation, D1/D7/D30), with disclosure
+- [ ] Tombstones in sync so deletions can't reappear after concurrent edits
+- [ ] Server-validated rewards if leaderboards/social features ever exist
+- [ ] Opt-in reminders (PWA), never guilt-based
+- [ ] Questions: 118 → 200; difficulty preference
 
 ## Ideas / later
 - [ ] Difficulty preference and smarter selection weighting by topic standing
@@ -18,6 +23,8 @@
 - [ ] More languages: Python, SQL, JavaScript
 
 ## Known limitations
-- Guest mode only: data lives in one browser; clearing site data erases it (export exists).
+- Without Supabase configured, data lives in one browser; clearing site data erases it (export exists).
+- Sync merges by record; a deletion can reappear if another device edited at the same time.
+- Sync stores one JSON document per user (fine to ~thousands of days of activity; 2 MB cap).
 - Timezone is fixed at setup; Profile offers a one-tap switch when the device timezone differs.
 - A question removed from the bank in the future would leave an unfinished attempt stuck (no removals yet).

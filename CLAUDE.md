@@ -8,9 +8,9 @@ Niche-first launch: aspiring/junior developers and CS students practicing Java. 
 Atomic Habits–inspired growth platform. Every feature must help people stay consistent.
 
 ## Current priorities (in order)
-1. Phase 4 production foundation: Supabase auth + Postgres + RLS, guest-to-account migration, deploy (needs owner approval: Supabase/Vercel accounts).
-2. Simple feedback channel that reaches the team (question reports are currently stored on-device only).
-3. Grow the question bank from 52 toward 100–200 with verified checks.
+1. Owner setup: Supabase project + Vercel deploy (code is ready; see README "Enabling accounts").
+2. Private beta + privacy-conscious analytics for activation and retention.
+3. Grow the question bank from 118 toward 200 with verified checks.
 See `docs/ROADMAP.md` and `docs/BACKLOG.md`.
 
 ## Stack
@@ -22,7 +22,8 @@ Next 16 differs from older versions: read `node_modules/next/dist/docs/` before 
 - `npm run dev`: dev server
 - `npm run check`: typecheck + lint + unit tests + production build (run before every commit)
 - `npm test`: unit tests (Vitest)
-- `npm run verify:questions`: compiles and runs every question check on a real JDK (needs `java`/`javac`)
+- `npm run verify:questions`: JDK checks for every question + PGlite tests of the SQL migration/RLS
+- `npm run build:static`: fully static build in `out/` (no Cache Components)
 - `npm run build && npm run test:e2e`: Playwright (set `PW_CHANNEL=chrome` to use installed Chrome)
 
 ## Architecture rules

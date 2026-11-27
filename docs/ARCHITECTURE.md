@@ -33,6 +33,12 @@ e2e/                    Playwright journeys (desktop + mobile)
 - **Cache Components.** All pages prerender a static shell; user data loads client-side.
 - **No syntax-highlighting dependency.** A small Java tokenizer (`features/code/highlight.ts`).
 
-## Planned DB mapping (Phase 4)
-profiles, habits (+ habit_schedules), completions (unique habit_id,date,source), challenge_attempts
-(unique user_id,id), question_answers, coding_sessions, question_reports. RLS: `user_id = auth.uid()` on all.
+## Cloud sync (Supabase)
+- `supabase/migrations`: `user_state` (one validated JSON document per user, RLS select-own, no direct
+  writes), `save_state(state, expected_revision)` with optimistic concurrency, rate-limited `feedback`,
+  `delete_my_account()`. Tested in PGlite: `npm run verify:questions` runs `supabase/tests` too.
+- `src/sync/reconcile.ts` (pure): upload / adopt / merge / conflict-retry. `src/sync/merge.ts`: union by
+  record id, never drops activity. `src/sync/engine.ts`: auth listener, debounced push, pull on focus.
+- Local state stays the UI's source of truth (instant, offline). Off entirely when env vars are unset.
+- Trade-off: a document per user is simple and cheap. Move to normalized tables when server-side
+  analytics, leaderboards, or validated rewards need them.
