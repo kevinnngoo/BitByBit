@@ -1,5 +1,7 @@
 # BitByBit: project instructions
 
+Start with `HANDOFF.md` for current state and next steps. The original brief is in `docs/ORIGINAL_BRIEF.md`.
+
 @AGENTS.md
 
 ## Mission

@@ -1,0 +1,98 @@
+# BitByBit: handoff to Claude Code
+
+Read this first, then `CLAUDE.md` (working rules) and `docs/` (vision, roadmap, backlog, architecture).
+The full original brief is in `docs/ORIGINAL_BRIEF.md`.
+
+## What BitByBit is
+A daily learning-habit app for developers: **"Become a better developer, five minutes at a time."**
+A five-question Java challenge each day, flexible minimum and full goals, streaks that follow your
+schedule, and a pixel Bit Calendar. It's a niche-first launch for CS students and junior developers, and a
+bootstrapped consumer product (freemium later). The long-term vision is a broader Atomic Habits–style
+growth platform.
+
+## Current state (8 commits on `main`)
+Everything below is implemented **and verified**. The app runs with no backend (guest mode, data in
+localStorage). Accounts and cloud sync are fully coded but **switched off until Supabase env vars are set**.
+
+| Area | What exists |
+| --- | --- |
+| Onboarding | Goal, Java level or topics, daily time, frequency, identity, optional Workout/Reading habits. Ends by launching the first challenge. |
+| Daily challenge | 5 questions per local date (`daily:java:YYYY-MM-DD`), deterministic selection, one recent mistake resurfaced, write-once answers, resume after refresh, keyboard 1–4/Enter, explanations, question reports. |
+| Question bank | **118 original Java questions**, 23 topics. 133 code checks are compiled and run on a real JDK. Authoring helpers `predict()` and `choice()` in `src/content/java-helpers.ts`. |
+| Habit engine | Min/full goals; daily, specific-weekday and N×/week schedules with history (edits apply from today); manual logging with undo; 7-day backfill; archive and delete. |
+| Coding sessions | Log outside work; minutes on a day add up, and reaching the full-goal minutes upgrades to full. |
+| Focus timer | `/focus`: start/pause/resume/cancel/finish, timestamp-based (survives refresh and sleep), logs a session on the start date. |
+| Progress | Bit Calendar (shape-coded min/full/missed, arrow-key navigation, day detail), schedule-aware streaks, 28-day consistency, this week vs. last week, 10 achievements, XP and levels. All derived, never stored. |
+| Practice | Topic practice, mistake review, topic standings (evidence-based; "Strong" needs enough data), history. |
+| Accounts & sync | Supabase magic link, guest→account merge, conflict-safe background sync, pull on focus, sign out (clears device), delete account, feedback form, question reports to the cloud. |
+| Database | `supabase/migrations/20261127000000_init.sql`: `user_state` (RLS, writes only via `save_state()` with optimistic concurrency), rate-limited `feedback`, `delete_my_account()`. |
+| Pages | Landing (no invented claims), `/privacy` and `/terms` (drafts with placeholders), light/dark, responsive with bottom nav on mobile and sidebar on desktop. |
+| Tooling | Vitest, Playwright (desktop + mobile), GitHub Actions CI, static export (`build:static`) + `scripts/prepare-preview.mjs`. |
+
+### Verification at handoff
+- `npm run check`: typecheck, lint, 75 unit tests, production build. All pass.
+- `npm run verify:questions`: 133 JDK checks + 7 PGlite tests of the SQL/RLS. All pass.
+- `npm run test:e2e`: 16 Playwright tests (core journey, persistence, no double XP, sessions, timer, achievements, legal pages). All pass, against both `next start` and the static export.
+- `npm audit --omit=dev`: 0 vulnerabilities.
+
+## Getting it running locally
+```bash
+unzip bitbybit.zip && cd bitbybit
+npm install                      # Node 22+
+npm run dev                      # http://localhost:3000
+npm run check                    # before every commit
+npx playwright install chromium  # once, then: npm run build && npm run test:e2e
+                                 # (or PW_CHANNEL=chrome to use installed Chrome)
+npm run verify:questions         # needs a JDK (17+) on PATH; also runs PGlite SQL tests
+```
+Push to your own GitHub: `git remote add origin <url> && git push -u origin main`.
+
+## What needs YOU (not code)
+1. **Supabase project** (free tier). Run the migration, set Auth Site URL plus the redirect
+   `https://<domain>/auth/callback` (and the localhost equivalent), enable email magic links, and add custom
+   SMTP before real users. Then put `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `.env.local` / Vercel.
+2. **Vercel project + domain**, then approve the first deploy.
+3. **Fill placeholders** in `/privacy` and `/terms` ([owner name], [contact email], [jurisdiction]) and get a legal review.
+4. **Check the name, domain and trademark** for "BitByBit" before committing to the brand.
+5. Optional: `NEXT_PUBLIC_SUPPORT_EMAIL` lets signed-out users send feedback by email.
+
+## Suggested next steps for Claude Code (in order)
+1. After Supabase exists: test sign-in, sync across two browsers, and account deletion end to end. Add a
+   Playwright test against a local Supabase (`supabase start`) if Docker is available.
+2. Deploy a private beta to Vercel (needs your approval).
+3. Add privacy-conscious analytics for activation and D1/D7/D30 retention, with disclosure on `/privacy`.
+4. Add tombstones in sync so deletions can't reappear after concurrent edits (`src/sync/merge.ts`).
+5. Grow the question bank 118 → 200 (use `predict()`/`choice()`; every code question needs checks).
+6. Add opt-in PWA reminders (never guilt-based) and a difficulty preference.
+7. Monetization (Stripe, server-side entitlements) only after retention is proven, and never live without approval.
+
+## Key decisions (and why)
+- **Pure domain layer** (`src/domain/`): every rule is `(state, ctx) => state` with explicit `today`/`now`, so it's testable and portable to a server.
+- **Derived stats.** XP, streaks, consistency and achievements are computed from records, so rewards can't be duplicated or drift.
+- **Completions by source** (manual / challenge / session), unique per habit-day-source. The effective level is the max.
+- **LocalDate strings** for habit days (user's timezone via `Intl`, UTC math for arithmetic). This avoids DST bugs.
+- **One JSON document per user** in the cloud (simple and cheap). Move to normalized tables when server analytics or validated rewards need them.
+- **Local-first UI**: instant and offline. Sync runs in the background and is inert without env vars.
+- **Next.js 16 with Cache Components** (read `node_modules/next/dist/docs/` for new APIs). The static export turns Cache Components off.
+- **No AI calls for challenges, and no code execution.** Questions are curated and verified offline.
+
+## Known limitations
+- Without Supabase, data lives in one browser; clearing site data erases it (Profile → Export works).
+- Sync merges by record id, so a deletion can reappear if another device edited at the same time.
+- The claude.ai artifact preview can't download exports, and a refresh may return to the landing page.
+- The timezone is fixed at setup (Profile offers a one-tap switch when the device differs).
+- The legal pages are unreviewed drafts.
+
+## Map of the code
+```
+src/domain/       rules: types (Zod), schedule, completions, progress, challenge, xp, timer, achievements, state
+src/content/      question bank (java-questions.ts, java-questions-2.ts), helpers, topics, JDK verify test
+src/storage/      versioned localStorage (parse/migrate/validate/backup)
+src/store/        React binding (useSyncExternalStore), dispatch, change hooks for sync
+src/sync/         merge, reconcile (pure, tested), engine (Supabase), supabase client
+src/features/     UI per screen: today, challenge, practice, focus, progress, profile, account, onboarding, calendar
+src/app/          routes: / (landing), /start, /today, /practice, /challenge, /focus, /progress, /profile, /privacy, /terms, /auth/callback
+supabase/         migrations + PGlite tests
+e2e/              Playwright journeys
+docs/             PRODUCT_VISION, ROADMAP, BACKLOG, ARCHITECTURE, ORIGINAL_BRIEF
+```
