@@ -1,3 +1,4 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 
 /**
@@ -5,13 +6,17 @@ import type { NextConfig } from "next";
  * hosting. Guest mode needs no server; cloud sync talks to Supabase directly.
  */
 const staticExport = process.env.STATIC_EXPORT === "1";
+const projectRoot = path.resolve(__dirname);
 
 const nextConfig: NextConfig = {
   // Cache Components (partial prerendering) needs a server, so the static export opts out.
   ...(staticExport
     ? { output: "export" as const, trailingSlash: true }
     : { cacheComponents: true, partialPrefetching: true }),
+  // Pin the project root so a stray lockfile in a parent folder isn't picked up.
+  outputFileTracingRoot: projectRoot,
   turbopack: {
+    root: projectRoot,
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],
