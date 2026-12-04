@@ -28,8 +28,13 @@ email/redirect URLs, legal review, name/domain check, then a private beta deploy
 ## 💤 Phase 5: Validation
 Private beta with CS grads/devs, privacy-conscious analytics (activation, D1/D7/D30 retention).
 
-## 💤 Phase 6: Monetization (only after retention is proven)
-Stripe subscriptions, server-side entitlements, transparent pricing page.
+## 🚧 Phase 6: Monetization
+Built (test mode): Pro plan, Stripe Checkout + customer portal + webhook, server-written entitlements with RLS,
+pricing page, free-plan limits that never touch the daily habit. Needs the owner: Stripe account and prices,
+refund policy, legal review, and an explicit decision to go live.
+
+## ✅ Phase 3.6: More languages
+Python, JavaScript and SQL paths with verified question banks.
 
 ## 💤 Later
 Fitness/Reading tracks, AI quizzes from notes, accountability partners, push reminders.

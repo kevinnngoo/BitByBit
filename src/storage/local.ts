@@ -26,7 +26,11 @@ export interface LoadResult {
 type Migration = (raw: Record<string, unknown>) => Record<string, unknown>;
 
 /** migrations[n] upgrades a version-n object to version n+1. */
-const MIGRATIONS: Record<number, Migration> = {};
+const MIGRATIONS: Record<number, Migration> = {
+  // v1 → v2 adds languages; every v1 value is already valid. Bumping the version
+  // makes older app versions treat v2 data as "newer" instead of overwriting it.
+  1: (raw) => ({ ...raw, version: 2 }),
+};
 
 function migrate(raw: Record<string, unknown>, target: number): Record<string, unknown> | null {
   let current = raw;

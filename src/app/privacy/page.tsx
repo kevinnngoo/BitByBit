@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Privacy" };
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy policy" updated="November 27, 2026">
+    <LegalPage title="Privacy policy" updated="December 4, 2026">
       <p>
         BitByBit helps you build a consistent learning habit. We collect as little as possible to do that, we don&apos;t sell your data, and we
         don&apos;t show ads.
@@ -32,6 +32,10 @@ export default function PrivacyPage() {
           <li>
             <strong>Feedback you send:</strong> including question reports.
           </li>
+          <li>
+            <strong>If you subscribe to Pro:</strong> your plan, its status and renewal date, and the customer and subscription IDs that Stripe gives
+            us. Your card details go directly to Stripe; we never see or store them.
+          </li>
         </ul>
         <p>We use this information only to provide and improve BitByBit. We don&apos;t use your notes or answers to train AI models.</p>
       </section>
@@ -39,7 +43,8 @@ export default function PrivacyPage() {
       <section>
         <h2>Service providers</h2>
         <p>
-          Account data is stored with Supabase (database and authentication). The website is hosted by our hosting provider. These providers process
+          Account data is stored with Supabase (database and authentication). Payments for Pro are processed by Stripe, which receives your email
+          address and payment details under its own privacy policy. The website is hosted by our hosting provider. These providers process
           data on our behalf under their own security and privacy terms. We don&apos;t currently use third-party analytics or advertising trackers.
         </p>
       </section>

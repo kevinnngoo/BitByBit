@@ -13,6 +13,8 @@ const nextConfig: NextConfig = {
   ...(staticExport
     ? { output: "export" as const, trailingSlash: true }
     : {
+        // Server-only routes (payments) are named `route.server.ts`, so the static export simply doesn't see them.
+        pageExtensions: ["tsx", "ts", "jsx", "js", "server.ts"],
         cacheComponents: true,
         partialPrefetching: true,
         // The service worker must never be served stale, or app updates would be stuck behind it.

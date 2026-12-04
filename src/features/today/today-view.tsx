@@ -1,5 +1,6 @@
 "use client";
 
+import { languageName } from "@/content/languages";
 import { ArrowRight, Clock, Code, Moon, Timer } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -172,7 +173,7 @@ function NextBit({
           <div>
             <div className="flex items-center gap-2">
               <Pill tone="accent">
-                <Code size={12} aria-hidden="true" /> Daily Java challenge
+                <Code size={12} aria-hidden="true" /> Daily {languageName(attempt?.language ?? state.profile.language)} challenge
               </Pill>
               <span className="inline-flex items-center gap-1 text-xs text-muted">
                 <Clock size={12} aria-hidden="true" /> about 4 min

@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Terms" };
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of use" updated="November 27, 2026">
+    <LegalPage title="Terms of use" updated="December 4, 2026">
       <p>
         These terms apply to your use of BitByBit (&ldquo;the service&rdquo;), operated by [owner name] (&ldquo;we&rdquo;). By using the service you agree to them.
       </p>
@@ -13,9 +13,21 @@ export default function TermsPage() {
       <section>
         <h2>Early access</h2>
         <p>
-          BitByBit is in early access and free to use. Features may change, and the service may occasionally be unavailable. If paid plans are introduced,
-          their prices and terms will be shown clearly before you&apos;re asked to pay, and the core daily habit will remain free.
+          BitByBit is in early access. Features may change, and the service may occasionally be unavailable. The core daily habit (the daily
+          challenge, habits, streaks and calendar) is free and will remain free.
         </p>
+      </section>
+
+      <section>
+        <h2>BitByBit Pro</h2>
+        <ul>
+          <li>Pro is an optional subscription, billed monthly or yearly in advance at the price shown on the pricing page when you subscribe.</li>
+          <li>It renews automatically until you cancel. You can cancel any time from Profile → Manage billing, and keep Pro until the end of the paid period.</li>
+          <li>Payments are handled by Stripe. If a renewal payment fails, Pro may end after a short grace period.</li>
+          <li>We&apos;ll tell you in advance, by email or in the app, before any price change applies to your subscription.</li>
+          <li>Refunds: [refund policy to be set by the owner, consistent with local consumer law].</li>
+          <li>Ending Pro never deletes your progress.</li>
+        </ul>
       </section>
 
       <section>

@@ -1,5 +1,7 @@
-import { diffDays, type LocalDate, type Weekday } from "@/lib/dates";
-import { CONTENT_VERSION, QUESTIONS, getQuestion } from "@/content/bank";
+import { addDays, diffDays, type LocalDate, type Weekday } from "@/lib/dates";
+import { TOPIC_BY_ID } from "@/content/topics";
+import { CONTENT_VERSION, availableTopics, getQuestion, questionsFor } from "@/content/bank";
+import type { LanguageId } from "@/content/languages";
 import {
   answerQuestion,
   createAttempt,
@@ -70,6 +72,8 @@ export function createInitialState(now: string, timeZone: string): AppState {
 export interface OnboardingAnswers {
   displayName?: string;
   careerGoal?: CareerGoal;
+  /** Defaults to Java. */
+  language?: LanguageId;
   learningTopics: string[];
   dailyMinutes: number;
   identity?: string;
@@ -151,6 +155,7 @@ export function completeOnboarding(state: AppState, answers: OnboardingAnswers, 
       ...state.profile,
       displayName: answers.displayName?.trim() || undefined,
       careerGoal: answers.careerGoal,
+      language: answers.language ?? state.profile.language,
       learningTopics: answers.learningTopics,
       dailyMinutes: answers.dailyMinutes,
       onboardingCompleted: true,
@@ -267,23 +272,34 @@ export function deleteHabit(state: AppState, habitId: string): AppState {
 // Challenges
 // ---------------------------------------------------------------------------
 
+/** Today's daily challenge, in whichever language it was started. At most one per local date. */
 export function dailyAttempt(state: AppState, date: LocalDate): ChallengeAttempt | undefined {
-  return state.attempts.find((a) => a.id === dailyAttemptId("java", date));
+  return state.attempts.find((a) => a.kind === "daily" && a.date === date);
 }
 
-/** Start (or resume) today's daily challenge. Exactly one per local date. */
+/** The user's chosen topics that belong to `language`. Empty means all of them. */
+export function topicsInLanguage(state: AppState, language: LanguageId): string[] {
+  const ids = new Set(availableTopics(language).map((t) => t.id));
+  return state.profile.learningTopics.filter((t) => ids.has(t));
+}
+
+/**
+ * Start (or resume) today's daily challenge in the active language. Exactly one
+ * per local date: switching language mid-day doesn't open a second, rewarded one.
+ */
 export function startDailyChallenge(state: AppState, ctx: ActionContext): AppState {
   if (dailyAttempt(state, ctx.today)) return state;
-  const id = dailyAttemptId("java", ctx.today);
+  const language = state.profile.language;
+  const id = dailyAttemptId(language, ctx.today);
   const questionIds = selectQuestions({
-    bank: QUESTIONS,
-    topics: state.profile.learningTopics,
+    bank: questionsFor(language),
+    topics: topicsInLanguage(state, language),
     attempts: state.attempts,
     today: ctx.today,
     seed: id,
     count: DAILY_QUESTION_COUNT,
   });
-  const attempt = createAttempt({ id, kind: "daily", date: ctx.today, questionIds, now: ctx.now, contentVersion: CONTENT_VERSION });
+  const attempt = createAttempt({ id, kind: "daily", language, date: ctx.today, questionIds, now: ctx.now, contentVersion: CONTENT_VERSION });
   return { ...state, attempts: [...state.attempts, attempt] };
 }
 
@@ -294,15 +310,20 @@ export function startPractice(
   ctx: ActionContext,
 ): { state: AppState; attemptId: string | null } {
   const id = mode.kind === "lesson" ? `${lessonAttemptPrefix(mode.topic)}${ctx.newId()}` : `${mode.kind}:${ctx.newId()}`;
+  const language = mode.kind === "lesson" ? (getTopicLanguage(mode.topic) ?? state.profile.language) : state.profile.language;
+  const bank = questionsFor(language);
   let questionIds: string[];
   if (mode.kind === "lesson") {
-    questionIds = lessonQuestions({ bank: QUESTIONS, topic: mode.topic, attempts: state.attempts, seed: id });
+    questionIds = lessonQuestions({ bank, topic: mode.topic, attempts: state.attempts, seed: id });
   } else if (mode.kind === "review") {
-    questionIds = mistakeQuestionIds(state.attempts).filter((q) => getQuestion(q)).slice(0, PRACTICE_QUESTION_COUNT);
+    questionIds = mistakeQuestionIds(state.attempts)
+      .filter((q) => getQuestion(q)?.language === language)
+      .slice(0, PRACTICE_QUESTION_COUNT);
   } else {
+    const inLanguage = new Set(availableTopics(language).map((t) => t.id));
     questionIds = selectQuestions({
-      bank: QUESTIONS,
-      topics: mode.topics,
+      bank,
+      topics: mode.topics.filter((t) => inLanguage.has(t)),
       attempts: state.attempts,
       today: ctx.today,
       seed: id,
@@ -312,7 +333,7 @@ export function startPractice(
     });
   }
   if (questionIds.length === 0) return { state, attemptId: null };
-  const attempt = createAttempt({ id, kind: mode.kind === "review" ? "review" : "practice", date: ctx.today, questionIds, now: ctx.now, contentVersion: CONTENT_VERSION });
+  const attempt = createAttempt({ id, kind: mode.kind === "review" ? "review" : "practice", language, date: ctx.today, questionIds, now: ctx.now, contentVersion: CONTENT_VERSION });
   return { state: { ...state, attempts: [...state.attempts, attempt] }, attemptId: id };
 }
 
@@ -419,6 +440,24 @@ export function updateProfile(
   return { ...state, profile: { ...state.profile, ...patch } };
 }
 
+/** Free plans can change language once per this many days. Pro can switch any time. */
+export const FREE_LANGUAGE_SWITCH_DAYS = 7;
+
+/** The first date a free user may switch language again, or null if they can now. */
+export function nextLanguageSwitch(state: AppState, today: LocalDate, pro: boolean): LocalDate | null {
+  const last = state.profile.languageChangedOn;
+  if (pro || !last) return null;
+  const elapsed = diffDays(last, today);
+  return elapsed >= FREE_LANGUAGE_SWITCH_DAYS ? null : addDays(last, FREE_LANGUAGE_SWITCH_DAYS);
+}
+
+/** Change the active language. Progress in every language is kept. */
+export function setLanguage(state: AppState, language: LanguageId, ctx: ActionContext, pro: boolean): AppState {
+  if (state.profile.language === language) return state;
+  if (nextLanguageSwitch(state, ctx.today, pro)) return state;
+  return { ...state, profile: { ...state.profile, language, languageChangedOn: ctx.today } };
+}
+
 export function reportQuestion(
   state: AppState,
   report: { questionId: string; reason: "incorrect" | "unclear" | "typo" | "other"; note?: string },
@@ -428,4 +467,8 @@ export function reportQuestion(
     ...state,
     reports: [...state.reports, { ...report, id: ctx.newId(), contentVersion: CONTENT_VERSION, createdAt: ctx.now }],
   };
+}
+
+function getTopicLanguage(topic: string): LanguageId | undefined {
+  return TOPIC_BY_ID.get(topic)?.language;
 }

@@ -2,24 +2,26 @@
 
 import { ArrowRight, Check, CircleCheck, Flag, Lightbulb, RotateCcw, X } from "lucide-react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { QUESTIONS, getQuestion } from "@/content/bank";
-import { topicName } from "@/content/java-topics";
+import { topicName } from "@/content/topics";
 import { QUESTION_TYPE_LABELS, type Question } from "@/content/schema";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { BitProgress, Card, Pill, inputClass } from "@/components/ui/primitives";
 import { attemptScore, optionOrder } from "@/domain/challenge";
 import { learningPath, lessonTopicOf } from "@/domain/path";
-import { JAVA_TOPICS } from "@/content/java-topics";
-import { dailyAttempt, reportQuestion, startDailyChallenge, startPractice, submitAnswer } from "@/domain/state";
+import { languageName } from "@/content/languages";
+import { TOPIC_BY_ID, TOPICS_BY_LANGUAGE } from "@/content/topics";
+import { dailyAttempt, reportQuestion, startDailyChallenge, submitAnswer } from "@/domain/state";
 import type { AppState, ChallengeAttempt } from "@/domain/types";
 import { dailyChallengeXp, XP_RULES } from "@/domain/xp";
 import { cn } from "@/lib/cn";
 import { dispatch, useStore, useToday } from "@/store/app-store";
 import { submitFeedback } from "@/sync/engine";
 import { CodeBlock, CodeText } from "../code/code-block";
+import { usePracticeStarter } from "../practice/use-practice";
 
 const DIFFICULTY = { 1: "Easy", 2: "Medium", 3: "Tricky" } as const;
 
@@ -132,7 +134,7 @@ function Runner({ attempt, state }: { attempt: ChallengeAttempt; state: AppState
 
       <div className="flex flex-wrap items-center gap-2">
         <Pill tone="accent">{topicName(question.topic)}</Pill>
-        <Pill>Java</Pill>
+        <Pill>{languageName(question.language)}</Pill>
         <Pill>{DIFFICULTY[question.difficulty]}</Pill>
         <span className="text-xs font-medium text-faint">{QUESTION_TYPE_LABELS[question.type]}</span>
       </div>
@@ -144,7 +146,7 @@ function Runner({ attempt, state }: { attempt: ChallengeAttempt; state: AppState
         {question.prompt}
       </h1>
 
-      {question.code && <CodeBlock code={question.code} />}
+      {question.code && <CodeBlock code={question.code} language={question.language} />}
 
       <fieldset>
         <legend className="sr-only">Choose an answer. Press 1 to {options.length} to select, Enter to check.</legend>
@@ -252,7 +254,6 @@ function Feedback({ question, correct }: { question: Question; correct: boolean 
 }
 
 function Summary({ attempt, state }: { attempt: ChallengeAttempt; state: AppState }) {
-  const router = useRouter();
   const { correct, total } = attemptScore(attempt);
   const mistakes = attempt.answers.filter((a) => !a.correct);
   const isDaily = attempt.kind === "daily";
@@ -261,17 +262,17 @@ function Summary({ attempt, state }: { attempt: ChallengeAttempt; state: AppStat
   const xp = isDaily ? dailyChallengeXp(correct) : practiceRank >= 0 && practiceRank < XP_RULES.practiceSessionsPerDay ? XP_RULES.practiceSession : 0;
 
   const lessonTopic = lessonTopicOf(attempt.id);
-  const skill = lessonTopic ? learningPath(JAVA_TOPICS, QUESTIONS, state.attempts).units.flatMap((u) => u.skills).find((x) => x.topic.id === lessonTopic) : undefined;
+  const lessonLanguage = lessonTopic ? TOPIC_BY_ID.get(lessonTopic)?.language : undefined;
+  const skill =
+    lessonTopic && lessonLanguage
+      ? learningPath(TOPICS_BY_LANGUAGE[lessonLanguage], QUESTIONS, state.attempts)
+          .units.flatMap((u) => u.skills)
+          .find((x) => x.topic.id === lessonTopic)
+      : undefined;
 
-  function review(mode: Parameters<typeof startPractice>[1] = { kind: "review" }) {
-    let id: string | null = null;
-    dispatch((s, ctx) => {
-      const r = startPractice(s, mode, ctx);
-      id = r.attemptId;
-      return r.state;
-    });
-    if (id) router.push(`/challenge?attempt=${encodeURIComponent(id)}`);
-  }
+  const clock = useToday(state);
+  const { start: review } = usePracticeStarter(state, clock?.today ?? attempt.date);
+
 
   return (
     <div className="mx-auto flex max-w-xl flex-col items-center gap-6 pt-4 text-center">
@@ -334,7 +335,7 @@ function Summary({ attempt, state }: { attempt: ChallengeAttempt; state: AppStat
 
       <div className="flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
         {mistakes.length > 0 && !skill && (
-          <Button variant="secondary" size="lg" onClick={() => review()}>
+          <Button variant="secondary" size="lg" onClick={() => review({ kind: "review" })}>
             <RotateCcw size={17} aria-hidden="true" /> Review mistakes now
           </Button>
         )}

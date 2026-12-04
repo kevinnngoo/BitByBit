@@ -12,7 +12,9 @@
 - [ ] Tombstones in sync so deletions can't reappear after concurrent edits
 - [ ] Server-validated rewards if leaderboards/social features ever exist
 - [ ] Opt-in reminders (PWA), never guilt-based
-- [ ] Questions: 118 → 200; difficulty preference
+- [ ] Questions: Java 118 → 200; Python/JS/SQL to 50+ each; difficulty preference
+- [ ] Owner: Stripe test-mode setup (README "Enabling payments"), then decide refund policy and go-live
+- [ ] Server-side check of the free practice limit if abuse ever matters (today it's client-side)
 
 ## Ideas / later
 - [ ] Difficulty preference and smarter selection weighting by topic standing
@@ -21,7 +23,8 @@
 - [ ] Micro-journal on completions; growth timeline
 - [x] PWA install + offline (manifest, icons, service worker)
 - [ ] PWA reminders (opt-in, never guilt-based)
-- [ ] More languages: Python, SQL, JavaScript
+- [x] More languages: Python, SQL, JavaScript
+- [ ] More languages: TypeScript, C#, C++, Go (ask users first)
 
 ## Known limitations
 - Without Supabase configured, data lives in one browser; clearing site data erases it (export exists).

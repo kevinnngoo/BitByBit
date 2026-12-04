@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.0: More languages and BitByBit Pro
+- New languages, each with its own learning path, daily challenge and topics: Python (31 questions, 10 skills),
+  JavaScript (27, 9 skills) and SQL (24, 8 skills). Every code question is run for real by `npm run verify:questions`
+  (CPython, Node.js, PostgreSQL via PGlite). SQL questions show their tables above the query.
+- Onboarding asks which language; Practice has a language picker. Progress in every language is kept.
+- One rewarded daily challenge per date regardless of language (XP dedupes by date). State version 2 (no-op migration).
+- Syntax highlighting for Python, JavaScript and SQL.
+- BitByBit Pro ($4.99/month or $39.99/year): every language with free switching, unlimited practice, and insights
+  (accuracy by language, weakest topics). Free keeps the daily habit, one language (switch weekly) and 3 practice sessions/day.
+- `/pricing` page; Plan card on Profile with Manage billing; checkout/portal/webhook routes (`route.server.ts`,
+  excluded from the static export); `entitlements` table with RLS (read-own, never write); account deletion is
+  refused while a subscription is still billing. All inert until Stripe env vars are set; until then Pro is free ("early access").
+- Privacy policy and terms updated for payments; `.env.example` added.
+
 ## 0.3.0: Learning path and mobile app
 - Learning path on Practice: the 23 Java topics laid out as 4 units of skills, in curriculum order. Tap a skill for a
   one-topic lesson (unseen questions first, then misses). A skill is mastered when your latest answer to every one of its

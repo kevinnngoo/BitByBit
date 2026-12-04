@@ -23,6 +23,8 @@ localStorage). Accounts and cloud sync are fully coded but **switched off until 
 | Coding sessions | Log outside work; minutes on a day add up, and reaching the full-goal minutes upgrades to full. |
 | Focus timer | `/focus`: start/pause/resume/cancel/finish, timestamp-based (survives refresh and sleep), logs a session on the start date. |
 | Progress | Bit Calendar (shape-coded min/full/missed, arrow-key navigation, day detail), schedule-aware streaks, 28-day consistency, this week vs. last week, 10 achievements, XP and levels. All derived, never stored. |
+| Languages | Java, Python, JavaScript, SQL (`src/content/languages.ts`, topics per language in `src/content/topics.ts`, banks in `*-questions.ts`). Active language in `profile.language`; daily challenge, path, practice and review use it. One rewarded daily per date. Verified by `src/content/other-languages.verify.test.ts`. |
+| Pro / billing | `src/domain/plan.ts` (rules), `src/sync/plan.ts` (client entitlement + checkout/portal calls), `src/server/billing.ts` + `src/app/api/billing/*/route.server.ts` (Stripe), `supabase/migrations/20261204000000_entitlements.sql`. Pricing at `/pricing`, Plan card on Profile, Insights on Progress. Inert until env vars are set (README "Enabling payments"); until then Pro is free for everyone. |
 | Learning path | Practice shows 4 units / 23 skills in curriculum order. One-topic lessons (`startPractice({kind:"lesson"})`, ids `practice:lesson:<topic>:…`). Mastery = latest answer to every question in the topic is correct; derived in `src/domain/path.ts`. Nothing is locked. |
 | Mobile / PWA | `public/manifest.webmanifest`, icons in `public/icons` + `src/app/apple-icon.png` (regenerate with `node scripts/generate-icons.mjs`), `public/sw.js` (network-first pages, cache-first hashed assets, never cross-origin), registered in production only. Install hint on Profile. Pinned answer bar on phones. |
 | Practice | Topic practice ("Custom mix"), mistake review, topic standings (evidence-based; "Strong" needs enough data), history. |
@@ -54,9 +56,10 @@ Push to your own GitHub: `git remote add origin <url> && git push -u origin main
    `https://<domain>/auth/callback` (and the localhost equivalent), enable email magic links, and add custom
    SMTP before real users. Then put `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `.env.local` / Vercel.
 2. **Vercel project + domain**, then approve the first deploy.
-3. **Fill placeholders** in `/privacy` and `/terms` ([owner name], [contact email], [jurisdiction]) and get a legal review.
-4. **Check the name, domain and trademark** for "BitByBit" before committing to the brand.
-5. Optional: `NEXT_PUBLIC_SUPPORT_EMAIL` lets signed-out users send feedback by email.
+3. **Fill placeholders** in `/privacy` and `/terms` ([owner name], [contact email], [jurisdiction], refund policy) and get a legal review.
+4. **Stripe (test mode)**: follow README "Enabling payments". Going live with real charges is your call, after legal review.
+5. **Check the name, domain and trademark** for "BitByBit" before committing to the brand.
+6. Optional: `NEXT_PUBLIC_SUPPORT_EMAIL` lets signed-out users send feedback by email.
 
 ## Suggested next steps for Claude Code (in order)
 1. After Supabase exists: test sign-in, sync across two browsers, and account deletion end to end. Add a

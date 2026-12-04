@@ -1,21 +1,23 @@
 "use client";
 
 import { ArrowRight, ChevronDown, Code, RotateCcw } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { AVAILABLE_TOPICS, QUESTIONS } from "@/content/bank";
-import { JAVA_TOPICS } from "@/content/java-topics";
-import { topicName } from "@/content/java-topics";
+import { QUESTIONS, availableTopics, getQuestion, questionsFor } from "@/content/bank";
+import { LANGUAGES } from "@/content/languages";
+import { TOPICS_BY_LANGUAGE, topicName } from "@/content/topics";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, Pill, SectionTitle } from "@/components/ui/primitives";
 import { attemptScore, mistakeQuestionIds, topicPerformance, type TopicStanding } from "@/domain/challenge";
 import { learningPath, lessonTopicOf } from "@/domain/path";
-import { dailyAttempt, startPractice } from "@/domain/state";
+import { PLAN } from "@/domain/plan";
+import { dailyAttempt, topicsInLanguage } from "@/domain/state";
 import type { AppState } from "@/domain/types";
 import { formatDate, type LocalDate } from "@/lib/dates";
 import { cn } from "@/lib/cn";
-import { dispatch, useStore, useToday } from "@/store/app-store";
+import { useStore, useToday } from "@/store/app-store";
+import { LanguageSwitcher } from "./language-switcher";
 import { LearningPathView } from "./learning-path";
+import { usePracticeStarter } from "./use-practice";
 
 const STANDING: Record<TopicStanding, { label: string; tone: "neutral" | "accent" | "xp" | "warning" }> = {
   new: { label: "Not started", tone: "neutral" },
@@ -29,27 +31,20 @@ export function PracticeView() {
   const state = snap.status === "ready" ? snap.state : null;
   const clock = useToday(state);
   if (!state || !clock) return null;
-  return <Practice state={state} today={clock.today} />;
+  return <Practice key={state.profile.language} state={state} today={clock.today} />;
 }
 
 function Practice({ state, today }: { state: AppState; today: LocalDate }) {
-  const router = useRouter();
-  const [picked, setPicked] = useState<string[]>(state.profile.learningTopics);
+  const language = state.profile.language;
+  const lang = LANGUAGES[language];
+  // Keyed by language below, so switching resets the picked topics.
+  const [picked, setPicked] = useState<string[]>(() => topicsInLanguage(state, language));
   const perf = useMemo(() => topicPerformance(state.attempts, QUESTIONS), [state.attempts]);
-  const path = useMemo(() => learningPath(JAVA_TOPICS, QUESTIONS, state.attempts), [state.attempts]);
-  const mistakes = mistakeQuestionIds(state.attempts);
+  const path = useMemo(() => learningPath(TOPICS_BY_LANGUAGE[language], questionsFor(language), state.attempts), [state.attempts, language]);
+  const mistakes = mistakeQuestionIds(state.attempts).filter((id) => getQuestion(id)?.language === language);
   const daily = dailyAttempt(state, today);
   const history = [...state.attempts].filter((a) => a.completedAt).sort((a, b) => (a.completedAt! < b.completedAt! ? 1 : -1)).slice(0, 8);
-
-  function start(mode: Parameters<typeof startPractice>[1]) {
-    let id: string | null = null;
-    dispatch((s, ctx) => {
-      const r = startPractice(s, mode, ctx);
-      id = r.attemptId;
-      return r.state;
-    });
-    if (id) router.push(`/challenge?attempt=${encodeURIComponent(id)}`);
-  }
+  const { start, remaining, plan } = usePracticeStarter(state, today);
 
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
@@ -58,9 +53,24 @@ function Practice({ state, today }: { state: AppState; today: LocalDate }) {
       <header>
         <h1 className="font-display text-2xl font-bold tracking-tight">Practice</h1>
         <p className="mt-1 text-muted">
-          Java, five questions at a time. {path.masteredSkills} of {path.totalSkills} skills mastered.
+          {lang.name}, five questions at a time. {path.masteredSkills} of {path.totalSkills} skills mastered.
         </p>
       </header>
+
+      <LanguageSwitcher state={state} today={today} pro={plan.pro} />
+
+      {!plan.pro && (
+        <p className="-mt-2 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] bg-surface-2 px-3.5 py-2.5 text-sm text-muted" role="status">
+          <span>
+            {remaining > 0
+              ? `${remaining} of ${PLAN.free.practiceSessionsPerDay} free practice sessions left today. The daily challenge is always free.`
+              : "You've used today's free practice sessions. They reset tomorrow, and the daily challenge is always free."}
+          </span>
+          <a href="/pricing" className="font-semibold text-accent hover:underline">
+            Unlimited with Pro
+          </a>
+        </p>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Card className="flex flex-col">
@@ -71,7 +81,9 @@ function Practice({ state, today }: { state: AppState; today: LocalDate }) {
           <p className="mt-1 flex-1 text-sm text-muted">
             {daily?.completedAt
               ? `Done: ${attemptScore(daily).correct}/${attemptScore(daily).total} correct. A new set unlocks tomorrow.`
-              : "Five questions picked for your topics, plus one thing you missed recently."}
+              : daily
+                ? `In progress (${LANGUAGES[daily.language].name}).`
+                : `Five ${lang.name} questions picked for your topics, plus one thing you missed recently.`}
           </p>
           <ButtonLink href="/challenge?daily=1" className="mt-4 self-start" variant={daily?.completedAt ? "secondary" : "primary"}>
             {daily?.completedAt ? "See results" : daily ? "Resume" : "Start"} <ArrowRight size={16} aria-hidden="true" />
@@ -116,7 +128,7 @@ function Practice({ state, today }: { state: AppState; today: LocalDate }) {
         </SectionTitle>
         <p className="-mt-1 mb-3 text-sm text-muted">Pick topics to practice. Standings are based on your recent answers.</p>
         <ul className="grid gap-2 sm:grid-cols-2">
-          {AVAILABLE_TOPICS.map((t) => {
+          {availableTopics(language).map((t) => {
             const p = perf.get(t.id);
             const standing = STANDING[p?.standing ?? "new"];
             const count = QUESTIONS.filter((q) => q.topic === t.id).length;
