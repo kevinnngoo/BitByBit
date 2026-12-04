@@ -11,6 +11,7 @@ import {
 } from "./challenge";
 import { upsertCompletion } from "./completions";
 import { withScheduleChange } from "./schedule";
+import { lessonAttemptPrefix, lessonQuestions } from "./path";
 import {
   STATE_VERSION,
   type AppState,
@@ -289,12 +290,14 @@ export function startDailyChallenge(state: AppState, ctx: ActionContext): AppSta
 /** Start a practice session for specific topics, or a review of past mistakes. Returns the new attempt id. */
 export function startPractice(
   state: AppState,
-  mode: { kind: "practice"; topics: string[] } | { kind: "review" },
+  mode: { kind: "practice"; topics: string[] } | { kind: "review" } | { kind: "lesson"; topic: string },
   ctx: ActionContext,
 ): { state: AppState; attemptId: string | null } {
-  const id = `${mode.kind}:${ctx.newId()}`;
+  const id = mode.kind === "lesson" ? `${lessonAttemptPrefix(mode.topic)}${ctx.newId()}` : `${mode.kind}:${ctx.newId()}`;
   let questionIds: string[];
-  if (mode.kind === "review") {
+  if (mode.kind === "lesson") {
+    questionIds = lessonQuestions({ bank: QUESTIONS, topic: mode.topic, attempts: state.attempts, seed: id });
+  } else if (mode.kind === "review") {
     questionIds = mistakeQuestionIds(state.attempts).filter((q) => getQuestion(q)).slice(0, PRACTICE_QUESTION_COUNT);
   } else {
     questionIds = selectQuestions({
@@ -309,7 +312,7 @@ export function startPractice(
     });
   }
   if (questionIds.length === 0) return { state, attemptId: null };
-  const attempt = createAttempt({ id, kind: mode.kind, date: ctx.today, questionIds, now: ctx.now, contentVersion: CONTENT_VERSION });
+  const attempt = createAttempt({ id, kind: mode.kind === "review" ? "review" : "practice", date: ctx.today, questionIds, now: ctx.now, contentVersion: CONTENT_VERSION });
   return { state: { ...state, attempts: [...state.attempts, attempt] }, attemptId: id };
 }
 

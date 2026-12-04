@@ -10,7 +10,7 @@ schedule, and a pixel Bit Calendar. It's a niche-first launch for CS students an
 bootstrapped consumer product (freemium later). The long-term vision is a broader Atomic Habits–style
 growth platform.
 
-## Current state (8 commits on `main`)
+## Current state
 Everything below is implemented **and verified**. The app runs with no backend (guest mode, data in
 localStorage). Accounts and cloud sync are fully coded but **switched off until Supabase env vars are set**.
 
@@ -23,7 +23,9 @@ localStorage). Accounts and cloud sync are fully coded but **switched off until 
 | Coding sessions | Log outside work; minutes on a day add up, and reaching the full-goal minutes upgrades to full. |
 | Focus timer | `/focus`: start/pause/resume/cancel/finish, timestamp-based (survives refresh and sleep), logs a session on the start date. |
 | Progress | Bit Calendar (shape-coded min/full/missed, arrow-key navigation, day detail), schedule-aware streaks, 28-day consistency, this week vs. last week, 10 achievements, XP and levels. All derived, never stored. |
-| Practice | Topic practice, mistake review, topic standings (evidence-based; "Strong" needs enough data), history. |
+| Learning path | Practice shows 4 units / 23 skills in curriculum order. One-topic lessons (`startPractice({kind:"lesson"})`, ids `practice:lesson:<topic>:…`). Mastery = latest answer to every question in the topic is correct; derived in `src/domain/path.ts`. Nothing is locked. |
+| Mobile / PWA | `public/manifest.webmanifest`, icons in `public/icons` + `src/app/apple-icon.png` (regenerate with `node scripts/generate-icons.mjs`), `public/sw.js` (network-first pages, cache-first hashed assets, never cross-origin), registered in production only. Install hint on Profile. Pinned answer bar on phones. |
+| Practice | Topic practice ("Custom mix"), mistake review, topic standings (evidence-based; "Strong" needs enough data), history. |
 | Accounts & sync | Supabase magic link, guest→account merge, conflict-safe background sync, pull on focus, sign out (clears device), delete account, feedback form, question reports to the cloud. |
 | Database | `supabase/migrations/20261127000000_init.sql`: `user_state` (RLS, writes only via `save_state()` with optimistic concurrency), rate-limited `feedback`, `delete_my_account()`. |
 | Pages | Landing (no invented claims), `/privacy` and `/terms` (drafts with placeholders), light/dark, responsive with bottom nav on mobile and sidebar on desktop. |
@@ -63,7 +65,8 @@ Push to your own GitHub: `git remote add origin <url> && git push -u origin main
 3. Add privacy-conscious analytics for activation and D1/D7/D30 retention, with disclosure on `/privacy`.
 4. Add tombstones in sync so deletions can't reappear after concurrent edits (`src/sync/merge.ts`).
 5. Grow the question bank 118 → 200 (use `predict()`/`choice()`; every code question needs checks).
-6. Add opt-in PWA reminders (never guilt-based) and a difficulty preference.
+6. Add opt-in reminders (never guilt-based; the PWA shell and service worker exist now) and a difficulty preference.
+   Bump `VERSION` in `public/sw.js` if its caching strategy changes.
 7. Monetization (Stripe, server-side entitlements) only after retention is proven, and never live without approval.
 
 ## Key decisions (and why)

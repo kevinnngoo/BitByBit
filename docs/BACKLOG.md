@@ -19,7 +19,8 @@
 - [ ] Weekly recap ("you showed up 4 of 5 planned days")
 - [ ] Achievements (First Bit, First full week, Returned after a miss)
 - [ ] Micro-journal on completions; growth timeline
-- [ ] PWA install + reminders (opt-in, never guilt-based)
+- [x] PWA install + offline (manifest, icons, service worker)
+- [ ] PWA reminders (opt-in, never guilt-based)
 - [ ] More languages: Python, SQL, JavaScript
 
 ## Known limitations

@@ -23,7 +23,7 @@ npm run dev            # http://localhost:3000
 | `npm run check` | Typecheck, lint, unit tests, production build |
 | `npm test` | Unit tests (Vitest) |
 | `npm run verify:questions` | Compile and run every question check with `javac`/`java` |
-| `npm run build && npm run test:e2e` | End-to-end tests (Playwright). Run `npx playwright install chromium` first, or set `PW_CHANNEL=chrome` |
+| `npm run build && npm run test:e2e` | End-to-end tests (Playwright). Run `npx playwright install chromium` first, or set `PW_CHANNEL=chrome` (or `PW_EXECUTABLE_PATH=/path/to/chrome`) |
 
 ## Enabling accounts (Supabase)
 1. Create a Supabase project (the free tier is enough for a beta).

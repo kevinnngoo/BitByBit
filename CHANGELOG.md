@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0: Learning path and mobile app
+- Learning path on Practice: the 23 Java topics laid out as 4 units of skills, in curriculum order. Tap a skill for a
+  one-topic lesson (unseen questions first, then misses). A skill is mastered when your latest answer to every one of its
+  questions is correct. Derived from answer history, nothing new stored, nothing locked.
+- Lesson summary shows skill progress with "Keep going" / "Back to path". Lessons earn practice XP under the existing cap.
+- Installable on phones (PWA): web manifest, home-screen icons (`scripts/generate-icons.mjs`), Apple web-app meta,
+  and a service worker so the app opens offline after the first visit. Profile explains how to install (iOS and Android).
+- Mobile: the Check/Continue bar is pinned to the bottom of the screen during questions; safe-area insets for notched phones.
+- `PW_EXECUTABLE_PATH` lets Playwright use a specific Chromium binary.
+
 ## 0.2.0: Accounts-ready, focus timer, achievements
 - Question bank: 52 → 118 original questions; all 133 code checks pass on a real JDK. New `predict()`/`choice()` helpers generate the shown snippet from the verified program.
 - Focus timer: start/pause/resume/cancel/finish, timestamp-based (survives refresh, sleep, background tabs), logs a coding session on the day it started.

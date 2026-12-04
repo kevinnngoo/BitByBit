@@ -15,6 +15,7 @@ import { applyTheme } from "@/lib/theme";
 import { dispatch, resetAll, useStore } from "@/store/app-store";
 import { HabitFormDialog } from "./habit-form";
 import { AccountCard, FeedbackCard } from "../account/account-card";
+import { InstallCard } from "../pwa/install-card";
 import Link from "next/link";
 
 export function ProfileView() {
@@ -64,6 +65,8 @@ function Profile({ state }: { state: AppState }) {
         <SectionTitle id="account-title">Account</SectionTitle>
         <AccountCard />
       </section>
+
+      <InstallCard />
 
       <section aria-labelledby="habits-title">
         <SectionTitle

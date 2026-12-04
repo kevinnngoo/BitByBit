@@ -32,4 +32,8 @@ Private beta with CS grads/devs, privacy-conscious analytics (activation, D1/D7/
 Stripe subscriptions, server-side entitlements, transparent pricing page.
 
 ## 💤 Later
-Fitness/Reading tracks, AI quizzes from notes, accountability partners, PWA/mobile.
+Fitness/Reading tracks, AI quizzes from notes, accountability partners, push reminders.
+
+## ✅ Phase 3.5: Learning path + mobile app
+Duolingo-style path of units and skills on Practice (derived mastery, one-topic lessons); installable PWA with
+offline support; thumb-reachable answer bar on phones.
