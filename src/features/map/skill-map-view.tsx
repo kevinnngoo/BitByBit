@@ -10,8 +10,9 @@ import { topicPerformance, type TopicStanding } from "@/domain/challenge";
 import { buildSkillMap, type SkillMap, type SkillNode } from "@/domain/skill-map";
 import type { AppState } from "@/domain/types";
 import { cn } from "@/lib/cn";
-import { useStore } from "@/store/app-store";
-import { useStartPractice } from "@/features/practice/use-start-practice";
+import type { LocalDate } from "@/lib/dates";
+import { useStore, useToday } from "@/store/app-store";
+import { usePracticeStarter } from "@/features/practice/use-practice";
 
 const STANDING_LABEL: Record<TopicStanding, string> = {
   new: "Not started",
@@ -28,11 +29,15 @@ const QUESTION_COUNTS = (() => {
 
 export function SkillMapView() {
   const snap = useStore();
-  if (snap.status !== "ready") return null;
-  return <SkillMapScreen state={snap.state} />;
+  const state = snap.status === "ready" ? snap.state : null;
+  const clock = useToday(state);
+  if (!state || !clock) return null;
+  return <SkillMapScreen state={state} today={clock.today} />;
 }
 
-function SkillMapScreen({ state }: { state: AppState }) {
+function SkillMapScreen({ state, today }: { state: AppState; today: LocalDate }) {
+  const { start } = usePracticeStarter(state, today);
+  const practice = (topic: string) => start({ kind: "lesson", topic });
   const map = useMemo(
     () => buildSkillMap(JAVA_TOPICS, JAVA_PREREQUISITES, topicPerformance(state.attempts, QUESTIONS), QUESTION_COUNTS),
     [state.attempts],
@@ -68,12 +73,12 @@ function SkillMapScreen({ state }: { state: AppState }) {
       <div className="hidden gap-6 lg:grid xl:grid-cols-[minmax(0,1fr)_17rem]">
         <Graph map={map} selectedId={selectedId} onSelect={setPicked} />
         <aside aria-label="Selected topic" className="self-start rounded-[var(--radius-md)] border border-line bg-surface p-5">
-          <TopicDetail map={map} node={map.nodes.find((n) => n.id === selectedId)!} onSelect={setPicked} />
+          <TopicDetail map={map} node={map.nodes.find((n) => n.id === selectedId)!} onSelect={setPicked} onPractice={practice} />
         </aside>
       </div>
 
       {/* Narrow screens: the same topics as a vertical path. */}
-      <Path map={map} selectedId={picked} onToggle={(id) => setPicked((p) => (p === id ? null : id))} />
+      <Path map={map} selectedId={picked} onToggle={(id) => setPicked((p) => (p === id ? null : id))} onPractice={practice} />
     </div>
   );
 }
@@ -232,8 +237,19 @@ function Graph({ map, selectedId, onSelect }: { map: SkillMap; selectedId: strin
 // Detail (shared by the panel and the path)
 // ---------------------------------------------------------------------------
 
-function TopicDetail({ map, node, onSelect, compact }: { map: SkillMap; node: SkillNode; onSelect?: (id: string) => void; compact?: boolean }) {
-  const start = useStartPractice();
+function TopicDetail({
+  map,
+  node,
+  onSelect,
+  onPractice,
+  compact,
+}: {
+  map: SkillMap;
+  node: SkillNode;
+  onSelect?: (id: string) => void;
+  onPractice: (topic: string) => void;
+  compact?: boolean;
+}) {
   const byId = new Map(map.nodes.map((n) => [n.id, n]));
 
   return (
@@ -279,7 +295,7 @@ function TopicDetail({ map, node, onSelect, compact }: { map: SkillMap; node: Sk
         variant="accent"
         className="self-start"
         disabled={node.questionCount === 0}
-        onClick={() => start({ kind: "practice", topics: [node.id] })}
+        onClick={() => onPractice(node.id)}
       >
         {node.questionCount === 0 ? "No questions yet" : `Practice ${node.name}`}
         {node.questionCount > 0 && <ArrowRight size={16} aria-hidden="true" />}
@@ -319,7 +335,17 @@ function Related({ title, ids, byId, onSelect }: { title: string; ids: string[];
 // Mobile path
 // ---------------------------------------------------------------------------
 
-function Path({ map, selectedId, onToggle }: { map: SkillMap; selectedId: string | null; onToggle: (id: string) => void }) {
+function Path({
+  map,
+  selectedId,
+  onToggle,
+  onPractice,
+}: {
+  map: SkillMap;
+  selectedId: string | null;
+  onToggle: (id: string) => void;
+  onPractice: (topic: string) => void;
+}) {
   return (
     <div className="flex flex-col gap-6 lg:hidden">
       {map.groups.map((g) => (
@@ -353,7 +379,7 @@ function Path({ map, selectedId, onToggle }: { map: SkillMap; selectedId: string
                     </button>
                     {open && (
                       <div id={`path-detail-${n.id}`} className="mt-2 ml-8 rounded-[var(--radius-md)] border border-line bg-surface p-4">
-                        <TopicDetail map={map} node={n} compact />
+                        <TopicDetail map={map} node={n} onPractice={onPractice} compact />
                       </div>
                     )}
                   </li>

@@ -12,7 +12,24 @@ const nextConfig: NextConfig = {
   // Cache Components (partial prerendering) needs a server, so the static export opts out.
   ...(staticExport
     ? { output: "export" as const, trailingSlash: true }
-    : { cacheComponents: true, partialPrefetching: true }),
+    : {
+        // Server-only routes (payments) are named `route.server.ts`, so the static export simply doesn't see them.
+        pageExtensions: ["tsx", "ts", "jsx", "js", "server.ts"],
+        cacheComponents: true,
+        partialPrefetching: true,
+        // The service worker must never be served stale, or app updates would be stuck behind it.
+        async headers() {
+          return [
+            {
+              source: "/sw.js",
+              headers: [
+                { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+                { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+              ],
+            },
+          ];
+        },
+      }),
   // Pin the project root so a stray lockfile in a parent folder isn't picked up.
   outputFileTracingRoot: projectRoot,
   turbopack: {

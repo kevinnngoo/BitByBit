@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LANGUAGE_IDS, type LanguageId } from "./languages";
 
 /**
  * Question bank format. Questions are original, versioned, and every
@@ -30,7 +31,11 @@ export const QUESTION_TYPE_LABELS: Record<QuestionType, string> = {
 };
 
 const checkSchema = z.discriminatedUnion("kind", [
-  /** Program prints exactly `expected` (trailing newline ignored). */
+  /**
+   * `program` is a complete program in the question's language (for SQL, a script
+   * whose last statement is a query; rows print as `a|b`, one per line, NULL as `NULL`).
+   * Program prints exactly `expected` (trailing newline ignored).
+   */
   z.object({
     kind: z.literal("stdout"),
     program: z.string(),
@@ -39,7 +44,7 @@ const checkSchema = z.discriminatedUnion("kind", [
   }),
   /** Program prints output matching `pattern` (a regular expression, full match). */
   z.object({ kind: z.literal("stdoutMatches"), program: z.string(), pattern: z.string() }),
-  /** Program compiles but throws `exception` (simple class name) at runtime. */
+  /** Program compiles but throws `exception` at runtime (Java simple class name, Python/JS error name, SQL: "error"). */
   z.object({ kind: z.literal("throws"), program: z.string(), exception: z.string() }),
   z.object({ kind: z.literal("compiles"), program: z.string() }),
   z.object({ kind: z.literal("compileError"), program: z.string() }),
@@ -48,8 +53,8 @@ export type QuestionCheck = z.infer<typeof checkSchema>;
 
 export const questionSchema = z
   .object({
-    id: z.string().regex(/^java-[a-z0-9-]+$/),
-    language: z.literal("java"),
+    id: z.string().regex(/^(java|py|js|sql)-[a-z0-9-]+$/),
+    language: z.enum(LANGUAGE_IDS),
     topic: z.string(),
     subtopic: z.string().optional(),
     difficulty: z.union([z.literal(1), z.literal(2), z.literal(3)]),
@@ -85,5 +90,7 @@ export interface Topic {
   name: string;
   /** Curriculum order: lower topics come first. */
   order: number;
-  group: "Fundamentals" | "Object-oriented" | "Core library" | "Engineering";
+  /** Unit name on the learning path. */
+  group: string;
+  language: LanguageId;
 }

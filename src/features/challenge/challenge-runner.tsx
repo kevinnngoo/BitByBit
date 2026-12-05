@@ -2,22 +2,26 @@
 
 import { ArrowRight, Check, CircleCheck, Flag, Lightbulb, RotateCcw, X } from "lucide-react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { getQuestion } from "@/content/bank";
-import { topicName } from "@/content/java-topics";
+import { QUESTIONS, getQuestion } from "@/content/bank";
+import { topicName } from "@/content/topics";
 import { QUESTION_TYPE_LABELS, type Question } from "@/content/schema";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { BitProgress, Card, Pill, inputClass } from "@/components/ui/primitives";
 import { attemptScore, optionOrder } from "@/domain/challenge";
-import { dailyAttempt, reportQuestion, startDailyChallenge, startPractice, submitAnswer } from "@/domain/state";
+import { learningPath, lessonTopicOf } from "@/domain/path";
+import { languageName } from "@/content/languages";
+import { TOPIC_BY_ID, TOPICS_BY_LANGUAGE } from "@/content/topics";
+import { dailyAttempt, reportQuestion, startDailyChallenge, submitAnswer } from "@/domain/state";
 import type { AppState, ChallengeAttempt } from "@/domain/types";
 import { dailyChallengeXp, XP_RULES } from "@/domain/xp";
 import { cn } from "@/lib/cn";
 import { dispatch, useStore, useToday } from "@/store/app-store";
 import { submitFeedback } from "@/sync/engine";
 import { CodeBlock, CodeText } from "../code/code-block";
+import { usePracticeStarter } from "../practice/use-practice";
 
 const DIFFICULTY = { 1: "Easy", 2: "Medium", 3: "Tricky" } as const;
 
@@ -109,12 +113,15 @@ function Runner({ attempt, state }: { attempt: ChallengeAttempt; state: AppState
   if (!showing || !question) return <Summary attempt={attempt} state={state} />;
 
   const options = optionOrder(attempt.id, question.id, question.options);
-  const title = attempt.kind === "daily" ? "Daily challenge" : attempt.kind === "review" ? "Mistake review" : "Practice";
+  const lessonTopic = lessonTopicOf(attempt.id);
+  const title =
+    attempt.kind === "daily" ? "Daily challenge" : attempt.kind === "review" ? "Mistake review" : lessonTopic ? `${topicName(lessonTopic)} lesson` : "Practice";
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-5">
+    // On phones the runner fills the screen so the action bar sits at the bottom, within thumb reach.
+    <div className="mx-auto flex min-h-[calc(100dvh-max(1.25rem,env(safe-area-inset-top)))] max-w-2xl flex-col gap-5 sm:min-h-0">
       <div className="flex items-center gap-3">
-        <Link href="/today" className="-m-1.5 rounded-md p-1.5 text-muted hover:bg-surface-2 hover:text-ink" aria-label="Exit challenge (progress is saved)">
+        <Link href={attempt.kind === "daily" ? "/today" : "/practice"} className="-m-1.5 rounded-md p-1.5 text-muted hover:bg-surface-2 hover:text-ink" aria-label="Exit challenge (progress is saved)">
           <X size={20} aria-hidden="true" />
         </Link>
         <div className="flex-1">
@@ -127,7 +134,7 @@ function Runner({ attempt, state }: { attempt: ChallengeAttempt; state: AppState
 
       <div className="flex flex-wrap items-center gap-2">
         <Pill tone="accent">{topicName(question.topic)}</Pill>
-        <Pill>Java</Pill>
+        <Pill>{languageName(question.language)}</Pill>
         <Pill>{DIFFICULTY[question.difficulty]}</Pill>
         <span className="text-xs font-medium text-faint">{QUESTION_TYPE_LABELS[question.type]}</span>
       </div>
@@ -139,7 +146,7 @@ function Runner({ attempt, state }: { attempt: ChallengeAttempt; state: AppState
         {question.prompt}
       </h1>
 
-      {question.code && <CodeBlock code={question.code} />}
+      {question.code && <CodeBlock code={question.code} language={question.language} />}
 
       <fieldset>
         <legend className="sr-only">Choose an answer. Press 1 to {options.length} to select, Enter to check.</legend>
@@ -160,9 +167,9 @@ function Runner({ attempt, state }: { attempt: ChallengeAttempt; state: AppState
       </fieldset>
 
       {answer ? (
-        <div ref={feedbackRef} tabIndex={-1} role="status" className="animate-rise-in outline-none">
+        <div ref={feedbackRef} tabIndex={-1} role="status" className="animate-rise-in mt-auto outline-none sm:mt-0">
           <Feedback question={question} correct={answer.correct} />
-          <div className="mt-4 flex items-center justify-between gap-3">
+          <div className="mt-4 flex items-center justify-between gap-3 sticky bottom-0 z-10 -mx-4 border-t border-line bg-bg/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
             <button type="button" onClick={() => setReportOpen(true)} className="inline-flex items-center gap-1.5 text-xs font-medium text-faint hover:text-ink">
               <Flag size={13} aria-hidden="true" /> Report a problem
             </button>
@@ -172,7 +179,7 @@ function Runner({ attempt, state }: { attempt: ChallengeAttempt; state: AppState
           </div>
         </div>
       ) : (
-        <div className="flex justify-end">
+        <div className="mt-auto flex justify-end sm:mt-0 sticky bottom-0 z-10 -mx-4 border-t border-line bg-bg/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
           <Button size="lg" onClick={submit} disabled={!selected} className="w-full sm:w-auto">
             Check answer
           </Button>
@@ -247,7 +254,6 @@ function Feedback({ question, correct }: { question: Question; correct: boolean 
 }
 
 function Summary({ attempt, state }: { attempt: ChallengeAttempt; state: AppState }) {
-  const router = useRouter();
   const { correct, total } = attemptScore(attempt);
   const mistakes = attempt.answers.filter((a) => !a.correct);
   const isDaily = attempt.kind === "daily";
@@ -255,15 +261,18 @@ function Summary({ attempt, state }: { attempt: ChallengeAttempt; state: AppStat
   const practiceRank = practiceToday.findIndex((a) => a.id === attempt.id);
   const xp = isDaily ? dailyChallengeXp(correct) : practiceRank >= 0 && practiceRank < XP_RULES.practiceSessionsPerDay ? XP_RULES.practiceSession : 0;
 
-  function review() {
-    let id: string | null = null;
-    dispatch((s, ctx) => {
-      const r = startPractice(s, { kind: "review" }, ctx);
-      id = r.attemptId;
-      return r.state;
-    });
-    if (id) router.push(`/challenge?attempt=${encodeURIComponent(id)}`);
-  }
+  const lessonTopic = lessonTopicOf(attempt.id);
+  const lessonLanguage = lessonTopic ? TOPIC_BY_ID.get(lessonTopic)?.language : undefined;
+  const skill =
+    lessonTopic && lessonLanguage
+      ? learningPath(TOPICS_BY_LANGUAGE[lessonLanguage], QUESTIONS, state.attempts)
+          .units.flatMap((u) => u.skills)
+          .find((x) => x.topic.id === lessonTopic)
+      : undefined;
+
+  const clock = useToday(state);
+  const { start: review } = usePracticeStarter(state, clock?.today ?? attempt.date);
+
 
   return (
     <div className="mx-auto flex max-w-xl flex-col items-center gap-6 pt-4 text-center">
@@ -280,7 +289,7 @@ function Summary({ attempt, state }: { attempt: ChallengeAttempt; state: AppStat
         })}
       </div>
       <div>
-        <p className="text-sm font-semibold text-accent">{isDaily ? "Daily challenge complete" : "Session complete"}</p>
+        <p className="text-sm font-semibold text-accent">{isDaily ? "Daily challenge complete" : lessonTopic ? "Lesson complete" : "Session complete"}</p>
         <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink">
           {correct} of {total} correct
         </h1>
@@ -297,6 +306,16 @@ function Summary({ attempt, state }: { attempt: ChallengeAttempt; state: AppStat
         {xp > 0 && <Pill tone="xp">+{xp} XP</Pill>}
         <Pill tone="accent">Coding minimum ✓</Pill>
       </div>
+
+      {skill && (
+        <Card className="w-full text-left">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-display text-sm font-semibold text-ink">{skill.topic.name}</h2>
+            <span className="text-sm font-semibold text-accent">{skill.status === "mastered" ? "Mastered" : `${skill.mastered}/${skill.total} mastered`}</span>
+          </div>
+          <BitProgress total={skill.total} filled={skill.mastered} label={`${skill.topic.name}: ${skill.mastered} of ${skill.total} questions mastered`} />
+        </Card>
+      )}
 
       {mistakes.length > 0 && (
         <Card className="w-full text-left">
@@ -315,14 +334,28 @@ function Summary({ attempt, state }: { attempt: ChallengeAttempt; state: AppStat
       )}
 
       <div className="flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
-        {mistakes.length > 0 && (
-          <Button variant="secondary" size="lg" onClick={review}>
+        {mistakes.length > 0 && !skill && (
+          <Button variant="secondary" size="lg" onClick={() => review({ kind: "review" })}>
             <RotateCcw size={17} aria-hidden="true" /> Review mistakes now
           </Button>
         )}
-        <ButtonLink href="/today" size="lg">
-          Back to Today <ArrowRight size={18} aria-hidden="true" />
-        </ButtonLink>
+        {skill ? (
+          <>
+            <ButtonLink href="/practice" size="lg" variant="secondary">
+              Back to path
+            </ButtonLink>
+            {skill.status !== "mastered" && (
+              <Button size="lg" onClick={() => review({ kind: "lesson", topic: skill.topic.id })}>
+                Keep going <ArrowRight size={18} aria-hidden="true" />
+              </Button>
+            )}
+          </>
+        ) : null}
+        {(!skill || skill.status === "mastered") && (
+          <ButtonLink href="/today" size="lg">
+            Back to Today <ArrowRight size={18} aria-hidden="true" />
+          </ButtonLink>
+        )}
       </div>
     </div>
   );

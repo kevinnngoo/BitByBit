@@ -1,9 +1,20 @@
 import { cn } from "@/lib/cn";
-import { tokenizeJava } from "./highlight";
+import type { LanguageId } from "@/content/languages";
+import { tokenize } from "./highlight";
 
 /** Highlighted, horizontally scrollable code. Never wraps or breaks the page layout. */
-export function CodeBlock({ code, className, label = "Code snippet" }: { code: string; className?: string; label?: string }) {
-  const tokens = tokenizeJava(code);
+export function CodeBlock({
+  code,
+  className,
+  label = "Code snippet",
+  language = "java",
+}: {
+  code: string;
+  className?: string;
+  label?: string;
+  language?: LanguageId;
+}) {
+  const tokens = tokenize(code, language);
   return (
     <div className={cn("code-block overflow-hidden rounded-[var(--radius-md)]", className)}>
       <pre

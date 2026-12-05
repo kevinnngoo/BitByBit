@@ -1,5 +1,6 @@
 import { diffDays, type LocalDate } from "@/lib/dates";
 import type { Question } from "@/content/schema";
+import type { LanguageId } from "@/content/languages";
 import type { Answer, ChallengeAttempt, ChallengeKind } from "./types";
 
 export const DAILY_QUESTION_COUNT = 5;
@@ -163,13 +164,14 @@ export function selectQuestions(input: SelectionInput): string[] {
 // Attempts
 // ---------------------------------------------------------------------------
 
-export function dailyAttemptId(language: "java", date: LocalDate): string {
+export function dailyAttemptId(language: LanguageId, date: LocalDate): string {
   return `daily:${language}:${date}`;
 }
 
 export function createAttempt(params: {
   id: string;
   kind: ChallengeKind;
+  language?: LanguageId;
   date: LocalDate;
   questionIds: string[];
   now: string;
@@ -179,7 +181,7 @@ export function createAttempt(params: {
     id: params.id,
     kind: params.kind,
     date: params.date,
-    language: "java",
+    language: params.language ?? "java",
     questionIds: params.questionIds,
     answers: [],
     startedAt: params.now,

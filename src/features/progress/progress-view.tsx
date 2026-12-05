@@ -19,6 +19,7 @@ import { deleteSession } from "@/domain/state";
 import { BitCalendar, CalendarLegend } from "../calendar/bit-calendar";
 import { buildCalendar, type CalendarDay } from "../calendar/calendar-data";
 import { ACTIVITY_LABELS } from "../sessions/session-dialog";
+import { InsightsCard } from "./insights-card";
 
 export function ProgressView() {
   const snap = useStore();
@@ -120,6 +121,8 @@ function Progress({ state, today }: { state: AppState; today: LocalDate }) {
             })}
         </ul>
       </section>
+
+      <InsightsCard state={state} />
 
       <section aria-labelledby="achievements-title">
         <SectionTitle id="achievements-title">Achievements</SectionTitle>

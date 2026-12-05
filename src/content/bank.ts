@@ -1,9 +1,13 @@
 import { JAVA_BANK_VERSION, JAVA_QUESTIONS } from "./java-questions";
-import { questionSchema, type Question } from "./schema";
-import { JAVA_TOPICS } from "./java-topics";
+import { JS_QUESTIONS } from "./js-questions";
+import { LANGUAGE_IDS, type LanguageId } from "./languages";
+import { PYTHON_QUESTIONS } from "./python-questions";
+import { questionSchema, type Question, type Topic } from "./schema";
+import { SQL_QUESTIONS } from "./sql-questions";
+import { TOPICS_BY_LANGUAGE } from "./topics";
 
-/** Validated question bank. Throws at import time if any question is malformed. */
-export const QUESTIONS: Question[] = JAVA_QUESTIONS.map((q) => {
+/** Validated question bank, every language. Throws at import time if any question is malformed. */
+export const QUESTIONS: Question[] = [...JAVA_QUESTIONS, ...PYTHON_QUESTIONS, ...JS_QUESTIONS, ...SQL_QUESTIONS].map((q) => {
   const parsed = questionSchema.safeParse(q);
   if (!parsed.success) {
     throw new Error(`Invalid question ${q.id}: ${parsed.error.message}`);
@@ -19,5 +23,17 @@ export function getQuestion(id: string): Question | undefined {
   return QUESTION_BY_ID.get(id);
 }
 
+const BY_LANGUAGE = new Map<LanguageId, Question[]>(LANGUAGE_IDS.map((l) => [l, QUESTIONS.filter((q) => q.language === l)]));
+
+export function questionsFor(language: LanguageId): Question[] {
+  return BY_LANGUAGE.get(language) ?? [];
+}
+
 /** Topics that actually have questions, in curriculum order. */
-export const AVAILABLE_TOPICS = JAVA_TOPICS.filter((t) => QUESTIONS.some((q) => q.topic === t.id));
+export function availableTopics(language: LanguageId): Topic[] {
+  const qs = questionsFor(language);
+  return TOPICS_BY_LANGUAGE[language].filter((t) => qs.some((q) => q.topic === t.id)).sort((a, b) => a.order - b.order);
+}
+
+/** Java topics with questions (kept for existing callers). */
+export const AVAILABLE_TOPICS = availableTopics("java");

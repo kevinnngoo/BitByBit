@@ -98,7 +98,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-col">
         {/* Mobile top bar */}
         {!focusMode && (
-          <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-bg/90 px-4 py-3 backdrop-blur md:hidden">
+          <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-bg/90 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur md:hidden">
             <Link href="/today" aria-label="BitByBit home">
               <Wordmark size={20} />
             </Link>
@@ -116,7 +116,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </header>
         )}
 
-        <main id="main" className={cn("mx-auto w-full flex-1 px-4 pt-5 sm:px-6 md:pt-8", wide ? "max-w-6xl md:px-8" : "max-w-4xl", focusMode ? "pb-10" : "pb-28 md:pb-12")}>
+        <main id="main" className={cn("mx-auto w-full flex-1 px-4 pt-5 sm:px-6 md:pt-8", wide ? "max-w-6xl md:px-8" : "max-w-4xl", focusMode ? "pt-[max(1.25rem,env(safe-area-inset-top))] pb-0 sm:pb-10" : "pb-28 md:pb-12")}>
           {snap.status === "ready" && snap.issue && <LoadIssueBanner issue={snap.issue} />}
           {snap.status === "ready" && snap.saveFailed && (
             <Banner>Your browser blocked saving. Progress from this session may not be kept after you close the tab.</Banner>

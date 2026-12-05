@@ -3,6 +3,7 @@ import { LogoMark, Wordmark } from "@/components/brand/logo";
 import { ButtonLink } from "@/components/ui/button";
 import { getQuestion, QUESTIONS } from "@/content/bank";
 import { seededRandom } from "@/domain/challenge";
+import { PLAN } from "@/domain/plan";
 import { CodeBlock, CodeText } from "@/features/code/code-block";
 
 const PREVIEW_ID = "java-string-concat-order";
@@ -16,6 +17,9 @@ export default function LandingPage() {
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
         <Wordmark />
         <nav aria-label="Primary" className="flex items-center gap-2">
+          <ButtonLink href="/pricing" variant="ghost" size="sm" className="hidden sm:inline-flex">
+            Pricing
+          </ButtonLink>
           <ButtonLink href="/today" variant="ghost" size="sm">
             Open app
           </ButtonLink>
@@ -34,7 +38,7 @@ export default function LandingPage() {
               Become a better developer, <span className="text-accent">five minutes at a time.</span>
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted">
-              BitByBit is a daily learning habit for developers: short Java challenges with real explanations, flexible goals that survive busy weeks, and
+              BitByBit is a daily learning habit for developers: short coding challenges in Java, Python, JavaScript and SQL with real explanations, flexible goals that survive busy weeks, and
               a calendar that shows every bit of progress.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -104,7 +108,7 @@ export default function LandingPage() {
         <section className="mx-auto max-w-6xl px-5 py-20">
           <div className="grid gap-5 md:grid-cols-3">
             <Feature icon={<ShieldCheck size={20} />} title="Verified questions">
-              Every question is original. {verified} of {QUESTIONS.length} have code that we compile and run on a real JDK to check the answer.
+              Every question is original. {verified} of {QUESTIONS.length} have code we actually run (on a real JDK, CPython, Node.js or PostgreSQL) to check the answer.
             </Feature>
             <Feature icon={<Gauge size={20} />} title="Complements what you use">
               BitByBit doesn&apos;t replace LeetCode, courses, or tutorials. It helps you keep practicing between them.
@@ -120,10 +124,18 @@ export default function LandingPage() {
           <div className="mx-auto max-w-3xl px-5 py-20">
             <h2 className="font-display text-3xl font-bold tracking-tight">Questions</h2>
             <dl className="mt-8 flex flex-col divide-y divide-line">
-              <Faq q="Is it free?">Yes. BitByBit is free during early access, and the core daily habit will stay free.</Faq>
-              <Faq q="Which languages are supported?">Java fundamentals today, from variables to collections, exceptions, and generics. More languages will follow based on demand.</Faq>
+              <Faq q="Is it free?">
+                Yes. The daily challenge, habits, streaks, calendar and the full learning path in one language are free, and will stay free. BitByBit Pro
+                ({PLAN.prices.monthly.label}/month or {PLAN.prices.yearly.label}/year) adds every language, unlimited practice, and detailed insights.{" "}
+                <a href="/pricing" className="font-semibold text-accent hover:underline">
+                  See pricing
+                </a>
+              </Faq>
+              <Faq q="Which languages are supported?">
+                Java (from variables to collections and generics), Python, JavaScript, and SQL, each with its own learning path. More will follow based on demand.
+              </Faq>
               <Faq q="I'm a complete beginner. Is this for me?">
-                If you&apos;re learning Java, yes. Tell us which topics you&apos;ve covered and the daily challenge sticks to those.
+                If you&apos;re learning one of these languages, yes. Tell us which topics you&apos;ve covered and the daily challenge sticks to those.
               </Faq>
               <Faq q="Where is my data stored?">
                 In your browser by default, with no account needed. If you create an account, it&apos;s also synced so you can use BitByBit on any device.
@@ -147,6 +159,9 @@ export default function LandingPage() {
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-8 text-sm text-faint sm:flex-row sm:justify-between">
           <span>BitByBit · Become better, bit by bit.</span>
           <span className="flex gap-4">
+            <a href="/pricing" className="hover:text-ink">
+              Pricing
+            </a>
             <a href="/privacy" className="hover:text-ink">
               Privacy
             </a>

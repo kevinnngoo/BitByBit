@@ -6,10 +6,10 @@ import type { TopicPerformance, TopicStanding } from "./challenge";
 import { buildSkillMap } from "./skill-map";
 
 const topics: Topic[] = [
-  { id: "a", name: "A", order: 1, group: "Fundamentals" },
-  { id: "b", name: "B", order: 2, group: "Fundamentals" },
-  { id: "c", name: "C", order: 3, group: "Object-oriented" },
-  { id: "d", name: "D", order: 4, group: "Object-oriented" },
+  { id: "a", name: "A", order: 1, group: "Fundamentals", language: "java" },
+  { id: "b", name: "B", order: 2, group: "Fundamentals", language: "java" },
+  { id: "c", name: "C", order: 3, group: "Object-oriented", language: "java" },
+  { id: "d", name: "D", order: 4, group: "Object-oriented", language: "java" },
 ];
 const prereqs = { a: [], b: ["a"], c: ["b", "missing"], d: ["c"] };
 const counts = new Map([["a", 3], ["b", 3], ["c", 3], ["d", 0]]);

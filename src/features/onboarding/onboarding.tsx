@@ -6,7 +6,8 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Wordmark } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { BitProgress, inputClass } from "@/components/ui/primitives";
-import { AVAILABLE_TOPICS } from "@/content/bank";
+import { availableTopics } from "@/content/bank";
+import { LANGUAGE_LIST, LANGUAGES, type LanguageId } from "@/content/languages";
 import { completeOnboarding, DEFAULT_CODING_IDENTITY, fullCodingMinutes } from "@/domain/state";
 import type { CareerGoal, Schedule } from "@/domain/types";
 import { cn } from "@/lib/cn";
@@ -22,15 +23,30 @@ const GOALS: { id: CareerGoal; label: string }[] = [
 ];
 
 type Level = "new" | "fundamentals" | "custom" | "mix";
-const FUNDAMENTALS = AVAILABLE_TOPICS.filter((t) => t.group === "Fundamentals").map((t) => t.id);
-const BASICS = FUNDAMENTALS.slice(0, 5);
+/** Topic presets for a level, built from the language's curriculum (the first unit = its fundamentals). */
+function presetTopics(language: LanguageId, level: Exclude<Level, "custom">): string[] {
+  const topics = availableTopics(language);
+  const firstUnit = topics.filter((t) => t.group === topics[0]?.group).map((t) => t.id);
+  if (level === "new") return firstUnit.slice(0, Math.max(3, Math.ceil(firstUnit.length / 2)));
+  if (level === "fundamentals") return firstUnit;
+  return [];
+}
 
-const LEVELS: { id: Level; label: string; detail: string }[] = [
-  { id: "new", label: "I'm new to Java", detail: "Start with variables, operators, strings, and conditionals." },
-  { id: "fundamentals", label: "I'm working on the fundamentals", detail: "Loops, methods, arrays, and everything before them." },
-  { id: "mix", label: "I know the basics. Mix it all up", detail: "Fundamentals, OOP, collections, exceptions, and more." },
-  { id: "custom", label: "Let me pick topics", detail: "Choose exactly what you're studying right now." },
-];
+function levelsFor(language: LanguageId): { id: Level; label: string; detail: string }[] {
+  const topics = availableTopics(language);
+  const names = (ids: string[]) =>
+    topics
+      .filter((t) => ids.includes(t.id))
+      .map((t) => t.name.toLowerCase())
+      .join(", ");
+  const name = LANGUAGES[language].name;
+  return [
+    { id: "new", label: `I'm new to ${name}`, detail: `Start with ${names(presetTopics(language, "new"))}.` },
+    { id: "fundamentals", label: "I'm working on the fundamentals", detail: `Everything in ${topics[0]?.group ?? "the first unit"}.` },
+    { id: "mix", label: "I know the basics. Mix it all up", detail: `All ${topics.length} topics.` },
+    { id: "custom", label: "Let me pick topics", detail: "Choose exactly what you're studying right now." },
+  ];
+}
 
 const MINUTES = [5, 15, 30, 45, 60];
 const FREQUENCIES: { id: string; label: string; schedule: Schedule }[] = [
@@ -46,6 +62,7 @@ export function Onboarding() {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [goal, setGoal] = useState<CareerGoal | undefined>();
+  const [language, setLanguage] = useState<LanguageId>("java");
   const [level, setLevel] = useState<Level>("fundamentals");
   const [topics, setTopics] = useState<string[]>([]);
   const [minutes, setMinutes] = useState(30);
@@ -63,10 +80,7 @@ export function Onboarding() {
   }, [onboarded, router]);
 
   function topicsFor(l: Level): string[] {
-    if (l === "new") return BASICS;
-    if (l === "fundamentals") return FUNDAMENTALS;
-    if (l === "custom") return topics;
-    return [];
+    return l === "custom" ? topics : presetTopics(language, l);
   }
 
   function finish() {
@@ -77,6 +91,7 @@ export function Onboarding() {
         {
           displayName: name,
           careerGoal: goal,
+          language,
           learningTopics: topicsFor(level),
           dailyMinutes: minutes,
           identity,
@@ -117,7 +132,7 @@ export function Onboarding() {
               Become a better developer, <span className="text-accent">five minutes at a time.</span>
             </h1>
             <p className="text-lg text-muted">
-              Short daily Java challenges, flexible goals that respect busy days, and a calendar that shows every bit of progress. Setup takes about a minute.
+              Short daily coding challenges in Java, Python, JavaScript or SQL, flexible goals that respect busy days, and a calendar that shows every bit of progress. Setup takes about a minute.
             </p>
             <div>
               <Button size="lg" onClick={() => setStep(1)}>
@@ -137,9 +152,32 @@ export function Onboarding() {
                 </Choice>
               ))}
             </ChoiceList>
-            <h2 className="mt-8 font-display text-lg font-semibold">Where are you with Java?</h2>
+            <h2 className="mt-8 font-display text-lg font-semibold">What do you want to practice?</h2>
+            <p className="mt-1 text-sm text-muted">Pick one to start. Your progress in each language is kept if you switch later.</p>
+            <div className="mt-3 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Language">
+              {LANGUAGE_LIST.map((l) => (
+                <button
+                  key={l.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={language === l.id}
+                  onClick={() => {
+                    setLanguage(l.id);
+                    setTopics([]);
+                  }}
+                  className={cn(
+                    "flex flex-col items-start rounded-[var(--radius-md)] border-2 px-3.5 py-3 text-left transition-colors",
+                    language === l.id ? "border-accent bg-accent-soft" : "border-line bg-surface hover:border-line-strong",
+                  )}
+                >
+                  <span className="font-display font-semibold text-ink">{l.name}</span>
+                  <span className="mt-0.5 text-xs text-muted">{l.tagline}</span>
+                </button>
+              ))}
+            </div>
+            <h2 className="mt-8 font-display text-lg font-semibold">Where are you with {LANGUAGES[language].name}?</h2>
             <ChoiceList>
-              {LEVELS.map((l) => (
+              {levelsFor(language).map((l) => (
                 <Choice key={l.id} selected={level === l.id} onClick={() => setLevel(l.id)} detail={l.detail}>
                   {l.label}
                 </Choice>
@@ -147,7 +185,7 @@ export function Onboarding() {
             </ChoiceList>
             {level === "custom" && (
               <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Topics you're studying">
-                {AVAILABLE_TOPICS.map((t) => {
+                {availableTopics(language).map((t) => {
                   const on = topics.includes(t.id);
                   return (
                     <button

@@ -1,10 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { QUESTIONS } from "./bank";
-import { TOPIC_BY_ID } from "./java-topics";
+import { QUESTIONS, availableTopics, questionsFor } from "./bank";
+import { LANGUAGE_IDS, LANGUAGES } from "./languages";
+import { TOPIC_BY_ID } from "./topics";
 
-describe("Java question bank", () => {
-  it("has at least 100 questions", () => {
-    expect(QUESTIONS.length).toBeGreaterThanOrEqual(100);
+describe("question bank", () => {
+  it("has at least 100 Java questions and 20+ in every other language", () => {
+    expect(questionsFor("java").length).toBeGreaterThanOrEqual(100);
+    for (const l of LANGUAGE_IDS) expect(questionsFor(l).length, l).toBeGreaterThanOrEqual(20);
+  });
+
+  it("keeps every question's id prefix, topic and language consistent", () => {
+    for (const q of QUESTIONS) {
+      expect(q.id.startsWith(LANGUAGES[q.language].questionPrefix), q.id).toBe(true);
+      expect(TOPIC_BY_ID.get(q.topic)?.language, q.id).toBe(q.language);
+    }
+  });
+
+  it("gives every topic in every language at least 3 questions", () => {
+    for (const l of LANGUAGE_IDS) {
+      for (const t of availableTopics(l)) expect(questionsFor(l).filter((q) => q.topic === t.id).length, t.id).toBeGreaterThanOrEqual(3);
+    }
   });
 
   it("has unique ids", () => {
@@ -30,7 +45,7 @@ describe("Java question bank", () => {
         c.kind === "stdout"
           ? c.expected === correct
           : c.kind === "throws"
-            ? correct === `Throws ${c.exception}`
+            ? correct === `Throws ${c.exception}` || correct === `Raises ${c.exception}` || (c.exception === "error" && correct === "Error")
             : c.kind === "stdoutMatches", // nondeterministic output (e.g. hash codes), described in words
 
       );
