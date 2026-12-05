@@ -37,16 +37,19 @@ function run(cmd: string, args: string[], stdin = ""): Promise<Run> {
 
 const normalize = (s: string) => s.replace(/\r\n/g, "\n").replace(/\n$/, "");
 
+// On Windows `python3` is usually the Microsoft Store placeholder; `python` is the real one.
+const PYTHON = process.env.PYTHON ?? (process.platform === "win32" ? "python" : "python3");
+
 async function runScript(language: "python" | "javascript", check: QuestionCheck): Promise<Run & { syntaxOk: boolean }> {
   const dir = mkdtempSync(join(tmpdir(), "bitbybit-"));
   try {
     const file = join(dir, language === "python" ? "main.py" : "main.js");
     writeFileSync(file, check.program);
     const syntax =
-      language === "python" ? await run("python3", ["-m", "py_compile", file]) : await run(process.execPath, ["--check", file]);
+      language === "python" ? await run(PYTHON, ["-m", "py_compile", file]) : await run(process.execPath, ["--check", file]);
     if (syntax.code !== 0) return { ...syntax, syntaxOk: false };
     if (check.kind === "compiles" || check.kind === "compileError") return { ...syntax, syntaxOk: true };
-    const r = language === "python" ? await run("python3", [file], check.kind === "stdout" ? check.stdin : "") : await run(process.execPath, [file]);
+    const r = language === "python" ? await run(PYTHON, [file], check.kind === "stdout" ? check.stdin : "") : await run(process.execPath, [file]);
     return { ...r, syntaxOk: true };
   } finally {
     rmSync(dir, { recursive: true, force: true });
