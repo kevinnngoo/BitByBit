@@ -1,6 +1,6 @@
 "use client";
 
-import { ChartColumn, Code, House, Timer, TriangleAlert, User, type LucideIcon } from "lucide-react";
+import { ChartColumn, CircleUserRound, Code, House, Network, Timer, TriangleAlert, User, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
@@ -14,13 +14,22 @@ import { TimerChip } from "@/features/focus/focus-view";
 import { startSync, useSyncStatus } from "@/sync/engine";
 import type { AppState } from "@/domain/types";
 
-const NAV: { href: string; label: string; icon: LucideIcon }[] = [
+type NavItem = { href: string; label: string; short?: string; icon: LucideIcon };
+
+const NAV: NavItem[] = [
   { href: "/today", label: "Today", icon: House },
+  { href: "/map", label: "Skill map", short: "Path", icon: Network },
   { href: "/practice", label: "Practice", icon: Code },
   { href: "/focus", label: "Focus", icon: Timer },
   { href: "/progress", label: "Progress", icon: ChartColumn },
   { href: "/profile", label: "Profile", icon: User },
 ];
+
+/** Profile moves to the top bar on mobile, so the bottom bar keeps five items. */
+const MOBILE_NAV = NAV.filter((item) => item.href !== "/profile");
+
+/** Screens that use the wide workspace layout (main column plus a right rail). */
+const WIDE_ROUTES = ["/today", "/map"];
 
 function isActive(pathname: string, href: string) {
   if (href === "/practice") return pathname.startsWith("/practice") || pathname.startsWith("/challenge");
@@ -50,6 +59,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [state?.profile.theme]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const focusMode = pathname.startsWith("/challenge");
+  const wide = WIDE_ROUTES.some((r) => pathname.startsWith(r));
 
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
@@ -58,11 +68,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       </a>
 
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-surface/60 px-4 py-6 md:flex">
-        <Link href="/today" className="mb-8 px-2" aria-label="BitByBit home">
+      <aside className="sticky top-0 hidden h-dvh flex-col gap-7 border-r border-line bg-surface px-3 py-5 md:flex">
+        <Link href="/today" className="px-2.5" aria-label="BitByBit home">
           <Wordmark />
         </Link>
-        <nav aria-label="Main" className="flex flex-col gap-1">
+        <nav aria-label="Main" className="flex flex-col gap-0.5">
           {NAV.map((item) => {
             const active = isActive(pathname, item.href);
             return (
@@ -71,16 +81,17 @@ export function AppShell({ children }: { children: ReactNode }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2 text-[0.95rem] font-medium transition-colors",
-                  active ? "bg-accent-soft text-accent" : "text-muted hover:bg-surface-2 hover:text-ink",
+                  "flex items-center gap-3 rounded-[var(--radius-sm)] px-2.5 py-2 text-[0.9375rem] transition-colors",
+                  active ? "bg-surface-2 font-semibold text-ink" : "font-medium text-muted hover:bg-surface-2 hover:text-ink",
                 )}
               >
-                <item.icon size={18} strokeWidth={2.2} aria-hidden="true" />
+                <item.icon size={18} strokeWidth={2} aria-hidden="true" className={active ? "text-accent" : undefined} />
                 {item.label}
               </Link>
             );
           })}
         </nav>
+        {state && <SidebarHabits state={state} />}
         <div className="mt-auto">{state && <LevelCard state={state} />}</div>
       </aside>
 
@@ -91,11 +102,21 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link href="/today" aria-label="BitByBit home">
               <Wordmark size={20} />
             </Link>
-            {state && <LevelChip state={state} />}
+            <span className="flex items-center gap-2">
+              {state && <LevelChip state={state} />}
+              <Link
+                href="/profile"
+                aria-label="Profile"
+                aria-current={pathname.startsWith("/profile") ? "page" : undefined}
+                className={cn("grid size-11 place-items-center rounded-[var(--radius-sm)]", pathname.startsWith("/profile") ? "text-accent" : "text-muted")}
+              >
+                <CircleUserRound size={22} strokeWidth={2} aria-hidden="true" />
+              </Link>
+            </span>
           </header>
         )}
 
-        <main id="main" className={cn("mx-auto w-full max-w-4xl flex-1 px-4 pt-5 sm:px-6 md:pt-10", focusMode ? "pb-10" : "pb-28 md:pb-12")}>
+        <main id="main" className={cn("mx-auto w-full flex-1 px-4 pt-5 sm:px-6 md:pt-8", wide ? "max-w-6xl md:px-8" : "max-w-4xl", focusMode ? "pb-10" : "pb-28 md:pb-12")}>
           {snap.status === "ready" && snap.issue && <LoadIssueBanner issue={snap.issue} />}
           {snap.status === "ready" && snap.saveFailed && (
             <Banner>Your browser blocked saving. Progress from this session may not be kept after you close the tab.</Banner>
@@ -103,7 +124,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {state?.timer && !pathname.startsWith("/focus") && !focusMode && (
             <Link
               href="/focus"
-              className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-accent/30 bg-accent-soft px-4 py-2.5 text-sm font-semibold text-accent"
+              className="mb-5 flex items-center justify-between gap-3 rounded-[var(--radius-md)] bg-panel px-4 py-2.5 text-sm font-semibold text-panel-text"
             >
               <span>Focus session in progress</span>
               <TimerChip timer={state.timer} />
@@ -114,18 +135,18 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         {/* Mobile bottom nav */}
         {!focusMode && (
-          <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
-            {NAV.map((item) => {
+          <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+            {MOBILE_NAV.map((item) => {
               const active = isActive(pathname, item.href);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={cn("flex flex-col items-center gap-0.5 py-2.5 text-[0.72rem] font-semibold", active ? "text-accent" : "text-muted")}
+                  className={cn("flex min-h-14 flex-col items-center justify-center gap-1 text-[0.75rem] font-medium", active ? "font-semibold text-ink" : "text-muted")}
                 >
-                  <item.icon size={20} strokeWidth={2.2} aria-hidden="true" />
-                  {item.label}
+                  <item.icon size={21} strokeWidth={2} aria-hidden="true" className={active ? "text-accent" : undefined} />
+                  {item.short ?? item.label}
                 </Link>
               );
             })}
@@ -136,19 +157,41 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
+function SidebarHabits({ state }: { state: AppState }) {
+  const habits = state.habits.filter((h) => !h.archived);
+  if (habits.length === 0) return null;
+  return (
+    <section aria-labelledby="sidebar-habits" className="flex flex-col gap-1.5 px-2.5">
+      <h2 id="sidebar-habits" className="text-[0.8125rem] font-medium text-faint">
+        Habits
+      </h2>
+      <ul className="flex flex-col gap-1">
+        {habits.map((h) => (
+          <li key={h.id} className="flex items-center gap-2.5 py-1 text-[0.875rem] text-muted">
+            <span className="size-2.5 rounded-[2px]" style={{ backgroundColor: `var(--hc-${h.color}-fg)` }} aria-hidden="true" />
+            <span className="truncate">{h.name}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function LevelCard({ state }: { state: AppState }) {
   const xp = computeXp(state).total;
   const { level, current, next } = levelInfo(xp);
   return (
-    <div className="rounded-xl border border-line bg-surface p-3">
-      <div className="flex items-baseline justify-between">
-        <span className="font-pixel text-xs uppercase tracking-wide text-muted">Level {level}</span>
-        <span className="text-xs font-semibold text-xp">{xp} XP</span>
+    <div className="flex flex-col gap-2 border-t border-line px-2.5 pt-4">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-[0.875rem] font-medium text-muted">
+          Level <span className="font-pixel text-lg text-ink">{level}</span>
+        </span>
+        <span className="font-mono text-[0.8125rem] font-medium text-xp">{xp} XP</span>
       </div>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-3" role="progressbar" aria-label={`Level ${level} progress`} aria-valuemin={0} aria-valuemax={next} aria-valuenow={current}>
-        <div className="h-full rounded-full bg-xp" style={{ width: `${Math.round((current / next) * 100)}%` }} />
+      <div className="h-1.5 overflow-hidden rounded-[2px] bg-surface-3" role="progressbar" aria-label={`Level ${level} progress`} aria-valuemin={0} aria-valuemax={next} aria-valuenow={current}>
+        <div className="h-full bg-xp-fill" style={{ width: `${Math.round((current / next) * 100)}%` }} />
       </div>
-      <p className="mt-1.5 text-[0.7rem] text-faint">
+      <p className="text-[0.8125rem] text-faint">
         {next - current} XP to level {level + 1}
       </p>
     </div>
@@ -159,16 +202,18 @@ function LevelChip({ state }: { state: AppState }) {
   const xp = computeXp(state).total;
   const { level } = levelInfo(xp);
   return (
-    <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-2.5 py-1 text-xs font-semibold">
-      <span className="font-pixel text-[0.65rem] uppercase text-muted">Lv {level}</span>
-      <span className="text-xp">{xp} XP</span>
+    <span className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] border border-line bg-surface px-2.5 py-1 text-[0.8125rem] font-medium">
+      <span className="text-muted">
+        Lv <span className="font-pixel text-base text-ink">{level}</span>
+      </span>
+      <span className="font-mono text-xp">{xp} XP</span>
     </span>
   );
 }
 
 function Banner({ children }: { children: ReactNode }) {
   return (
-    <div role="status" className="mb-5 flex items-start gap-3 rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-ink">
+    <div role="status" className="mb-5 flex items-start gap-3 rounded-[var(--radius-md)] border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-ink">
       <TriangleAlert size={18} className="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
       <p>{children}</p>
     </div>

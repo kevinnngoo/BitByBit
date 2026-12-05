@@ -220,7 +220,7 @@ function OptionButton({
       <span
         className={cn(
           "mt-px grid size-6 shrink-0 place-items-center rounded-[5px] border text-xs font-bold",
-          state === "correct" ? "border-success bg-success text-accent-ink" : state === "wrong" ? "border-danger bg-danger text-white" : selected ? "border-accent bg-accent-fill text-accent-ink" : "border-line-strong text-muted",
+          state === "correct" ? "border-success bg-accent-fill text-accent-ink" : state === "wrong" ? "border-danger bg-danger text-white" : selected ? "border-accent bg-accent-fill text-accent-ink" : "border-line-strong text-muted",
         )}
         aria-hidden="true"
       >
