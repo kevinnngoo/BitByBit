@@ -2,9 +2,10 @@
 
 import { ArrowRight } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { QUESTIONS } from "@/content/bank";
-import { JAVA_PREREQUISITES } from "@/content/java-topic-graph";
-import { JAVA_TOPICS } from "@/content/java-topics";
+import { questionsFor } from "@/content/bank";
+import { LANGUAGES } from "@/content/languages";
+import { PREREQUISITES } from "@/content/topic-graph";
+import { TOPICS_BY_LANGUAGE } from "@/content/topics";
 import { Button } from "@/components/ui/button";
 import { topicPerformance, type TopicStanding } from "@/domain/challenge";
 import { buildSkillMap, type SkillMap, type SkillNode } from "@/domain/skill-map";
@@ -12,6 +13,7 @@ import type { AppState } from "@/domain/types";
 import { cn } from "@/lib/cn";
 import type { LocalDate } from "@/lib/dates";
 import { useStore, useToday } from "@/store/app-store";
+import { LanguageSwitcher } from "@/features/practice/language-switcher";
 import { usePracticeStarter } from "@/features/practice/use-practice";
 
 const STANDING_LABEL: Record<TopicStanding, string> = {
@@ -21,27 +23,29 @@ const STANDING_LABEL: Record<TopicStanding, string> = {
   strong: "Strong",
 };
 
-const QUESTION_COUNTS = (() => {
+function countByTopic(questions: readonly { topic: string }[]) {
   const m = new Map<string, number>();
-  for (const q of QUESTIONS) m.set(q.topic, (m.get(q.topic) ?? 0) + 1);
+  for (const q of questions) m.set(q.topic, (m.get(q.topic) ?? 0) + 1);
   return m;
-})();
+}
 
 export function SkillMapView() {
   const snap = useStore();
   const state = snap.status === "ready" ? snap.state : null;
   const clock = useToday(state);
   if (!state || !clock) return null;
-  return <SkillMapScreen state={state} today={clock.today} />;
+  // Keyed by language so a switch resets the selection.
+  return <SkillMapScreen key={state.profile.language} state={state} today={clock.today} />;
 }
 
 function SkillMapScreen({ state, today }: { state: AppState; today: LocalDate }) {
-  const { start } = usePracticeStarter(state, today);
+  const language = state.profile.language;
+  const { start, plan } = usePracticeStarter(state, today);
   const practice = (topic: string) => start({ kind: "lesson", topic });
-  const map = useMemo(
-    () => buildSkillMap(JAVA_TOPICS, JAVA_PREREQUISITES, topicPerformance(state.attempts, QUESTIONS), QUESTION_COUNTS),
-    [state.attempts],
-  );
+  const map = useMemo(() => {
+    const bank = questionsFor(language);
+    return buildSkillMap(TOPICS_BY_LANGUAGE[language], PREREQUISITES[language], topicPerformance(state.attempts, bank), countByTopic(bank));
+  }, [state.attempts, language]);
   const [picked, setPicked] = useState<string | null>(null);
   const selectedId = picked ?? map.suggestedId ?? map.nodes[0].id;
   const suggested = map.nodes.find((n) => n.id === map.suggestedId);
@@ -53,13 +57,15 @@ function SkillMapScreen({ state, today }: { state: AppState; today: LocalDate })
         <div>
           <h1 className="text-2xl font-semibold tracking-[-0.01em] sm:text-[1.75rem]">Skill map</h1>
           <p className="mt-1 max-w-prose text-muted">
-            Java, from your first variable to choosing data structures. Standings come from your recent answers.
+            The {LANGUAGES[language].name} curriculum as a map. Standings come from your recent answers.
           </p>
         </div>
         <p className="text-sm text-muted">
           <span className="font-pixel text-lg text-ink">{strongCount}</span> of {map.nodes.length} topics strong
         </p>
       </header>
+
+      <LanguageSwitcher state={state} today={today} pro={plan.pro} />
 
       {suggested && (
         <p className="text-sm text-muted">

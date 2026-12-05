@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { JAVA_PREREQUISITES } from "@/content/java-topic-graph";
-import { JAVA_TOPICS } from "@/content/java-topics";
+import { QUESTIONS } from "@/content/bank";
+import { PREREQUISITES } from "@/content/topic-graph";
+import { TOPICS_BY_LANGUAGE } from "@/content/topics";
 import type { Topic } from "@/content/schema";
 import type { TopicPerformance, TopicStanding } from "./challenge";
 import { buildSkillMap } from "./skill-map";
@@ -65,16 +66,27 @@ describe("buildSkillMap", () => {
   });
 });
 
-describe("Java topic graph", () => {
-  const order = new Map(JAVA_TOPICS.map((t) => [t.id, t.order]));
+describe.each(Object.entries(TOPICS_BY_LANGUAGE))("%s topic graph", (language, topics) => {
+  const graph = PREREQUISITES[language as keyof typeof PREREQUISITES];
+  const order = new Map(topics.map((t) => [t.id, t.order]));
 
   it("covers every topic and only known topics", () => {
-    expect(Object.keys(JAVA_PREREQUISITES).sort()).toEqual([...order.keys()].sort());
+    expect(Object.keys(graph).sort()).toEqual([...order.keys()].sort());
   });
 
   it("only points to earlier topics, so it has no cycles", () => {
-    for (const [id, reqs] of Object.entries(JAVA_PREREQUISITES)) {
+    for (const [id, reqs] of Object.entries(graph)) {
       for (const r of reqs) expect(order.get(r)!, `${r} -> ${id}`).toBeLessThan(order.get(id)!);
     }
+  });
+
+  it("builds a map where every topic has questions and something is suggested", () => {
+    const counts = new Map<string, number>();
+    for (const q of QUESTIONS) counts.set(q.topic, (counts.get(q.topic) ?? 0) + 1);
+    const map = buildSkillMap(topics, graph, new Map(), counts);
+    expect(map.nodes).toHaveLength(topics.length);
+    expect(map.nodes.every((n) => n.questionCount > 0)).toBe(true);
+    expect(map.groups.length).toBeLessThanOrEqual(4);
+    expect(map.suggestedId).toBe(map.nodes[0].id);
   });
 });
