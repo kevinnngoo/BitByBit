@@ -79,8 +79,9 @@ brand motif: progress bars made of bits, the Bit Calendar, and topic nodes.
 - **Mobile:** top bar with level chip, bottom nav with four or five items, content in one column.
 - **Skill map:** on desktop (≥ 1024px), topic groups are columns and prerequisite edges connect nodes;
   selecting a node opens a detail panel. Below that width, the same topics are a vertical path in
-  curriculum order, and tapping a topic expands its detail. Edges live in `src/content/java-topic-graph.ts`
-  and the map is built by the pure `buildSkillMap` in `src/domain/skill-map.ts`.
+  curriculum order, and tapping a topic expands its detail. It follows the profile's language (Java,
+  Python, JavaScript or SQL). Edges for every language live in `src/content/topic-graph.ts`, and the map
+  is built by the pure `buildSkillMap` in `src/domain/skill-map.ts`.
 - **Standing marker:** a square bit that fills as a topic gets stronger: dashed outline (not started),
   one corner (learning), half (building), full (strong). The suggested next topic carries a blue "Next" tag.
 - **Lesson:** focus mode, no sidebar. The code pane and the question sit side by side on desktop and
@@ -107,7 +108,8 @@ Each lands as its own commit on `design/hybrid-system`, with `npm run check` and
 3. Today: graphite next-up block, right rail on desktop. **Done in this branch.**
 4. Skill map (desktop) and path (mobile) at `/map`, from one topic graph, with unit and e2e tests.
    **Done in this branch.**
-5. Lesson screen: side-by-side code pane on desktop. *Next.*
+5. Lesson screen: side-by-side code pane on desktop. *Next, after the map and the Practice path share
+   one mastery rule.*
 6. Library: study plans plus a filterable question list in Practice. *Next.*
 7. Bit companion art and the calendar fill animation. *Later.*
 8. Free and Pro marks on study plans (no billing logic). *After monetization is decided.*

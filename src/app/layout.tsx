@@ -13,7 +13,7 @@ export const metadata: Metadata = {
     template: "%s · BitByBit",
   },
   description:
-    "A daily learning habit for developers: five-minute Java challenges, flexible minimum and full goals, and a Bit Calendar that makes consistency visible.",
+    "A daily learning habit for developers: five-minute Java, Python, JavaScript and SQL challenges, flexible minimum and full goals, and a Bit Calendar that makes consistency visible.",
   applicationName: "BitByBit",
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "BitByBit", statusBarStyle: "default" },

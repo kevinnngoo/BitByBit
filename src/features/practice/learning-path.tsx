@@ -16,7 +16,7 @@ export function LearningPathView({ path, onStart }: { path: LearningPath; onStar
     <div className="flex flex-col gap-6">
       <Card className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <p className="font-pixel text-[0.65rem] uppercase tracking-wider text-accent">
+          <p className="text-sm font-semibold text-accent">
             {current ? `Up next · Unit ${path.units.find((u) => u.skills.includes(current))?.index}` : "Path complete"}
           </p>
           <h3 className="mt-1 font-display text-lg font-semibold text-ink">{current ? current.topic.name : "Every skill mastered"}</h3>
@@ -39,7 +39,7 @@ export function LearningPathView({ path, onStart }: { path: LearningPath; onStar
         <section key={unit.group} aria-labelledby={`unit-${unit.index}`} className="flex flex-col items-center">
           <div className="mb-5 flex w-full items-center justify-between gap-3 rounded-[var(--radius-lg)] bg-accent-fill px-4 py-3 text-accent-ink">
             <div>
-              <p className="font-pixel text-[0.65rem] uppercase tracking-wider opacity-85">Unit {unit.index}</p>
+              <p className="text-sm font-medium">Unit {unit.index}</p>
               <h3 id={`unit-${unit.index}`} className="font-display text-base font-semibold">
                 {unit.group}
               </h3>

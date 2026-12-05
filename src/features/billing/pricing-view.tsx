@@ -100,7 +100,7 @@ export function PricingView() {
 
       <main className="mx-auto max-w-5xl px-5 pb-20 pt-6">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="font-pixel text-xs uppercase tracking-wider text-accent">Pricing</p>
+          <p className="text-sm font-semibold text-accent">Pricing</p>
           <h1 className="mt-3 font-display text-4xl font-bold tracking-tight sm:text-5xl">The habit is free. Pro adds depth.</h1>
           <p className="mt-4 text-lg text-muted">
             Showing up every day should never cost money, so the daily challenge and everything that tracks your consistency stay free. Pro is for
