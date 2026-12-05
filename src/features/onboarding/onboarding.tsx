@@ -98,7 +98,7 @@ export function Onboarding() {
       <div className="flex items-center justify-between">
         <Wordmark />
         {step > 0 && (
-          <span className="font-pixel text-xs text-muted" aria-hidden="true">
+          <span className="font-pixel text-base text-muted" aria-hidden="true">
             {step}/{STEPS}
           </span>
         )}

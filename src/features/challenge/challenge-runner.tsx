@@ -120,7 +120,7 @@ function Runner({ attempt, state }: { attempt: ChallengeAttempt; state: AppState
         <div className="flex-1">
           <BitProgress total={total} filled={answeredCount} current={index} label={`${title}: ${answeredCount} of ${total} answered`} />
         </div>
-        <span className="font-pixel text-xs text-muted" aria-hidden="true">
+        <span className="font-pixel text-base text-muted" aria-hidden="true">
           {index + 1}/{total}
         </span>
       </div>
@@ -280,7 +280,7 @@ function Summary({ attempt, state }: { attempt: ChallengeAttempt; state: AppStat
         })}
       </div>
       <div>
-        <p className="font-pixel text-xs uppercase tracking-wider text-accent">{isDaily ? "Daily challenge complete" : "Session complete"}</p>
+        <p className="text-sm font-semibold text-accent">{isDaily ? "Daily challenge complete" : "Session complete"}</p>
         <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink">
           {correct} of {total} correct
         </h1>

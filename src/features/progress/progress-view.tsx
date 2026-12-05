@@ -135,7 +135,7 @@ function Progress({ state, today }: { state: AppState; today: LocalDate }) {
         <Card>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="font-pixel text-xs uppercase text-muted">Level {lvl.level}</p>
+              <p className="text-sm font-medium text-muted">Level <span className="font-pixel text-lg text-ink">{lvl.level}</span></p>
               <p className="font-display text-3xl font-bold text-xp">{xp.total} XP</p>
             </div>
             <ul className="flex gap-6 text-sm">
