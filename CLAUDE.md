@@ -6,13 +6,14 @@ Start with `HANDOFF.md` for current state and next steps. The original brief is 
 
 ## Mission
 A daily learning habit app for developers: "Become a better developer, five minutes at a time."
-Niche-first launch: aspiring/junior developers and CS students practicing Java. Long-term: a broader
+Niche-first launch: aspiring/junior developers and CS students practicing Java, Python, JavaScript or SQL. Long-term: a broader
 Atomic Habits–inspired growth platform. Every feature must help people stay consistent.
 
 ## Current priorities (in order)
 1. Owner setup: Supabase project + Vercel deploy (code is ready; see README "Enabling accounts").
 2. Private beta + privacy-conscious analytics for activation and retention.
-3. Grow the question bank from 118 toward 200 with verified checks.
+3. Grow the question banks (Java 118, Python 31, JavaScript 27, SQL 24) with verified checks.
+4. Payments: Stripe is built and tested in test mode only. Going live needs the owner's explicit approval.
 See `docs/ROADMAP.md` and `docs/BACKLOG.md`.
 
 ## Stack
@@ -39,16 +40,22 @@ Next 16 differs from older versions: read `node_modules/next/dist/docs/` before 
 ## Business rules (tested; don't break)
 - One completion per (habit, date, source); effective level = max across sources (manual/challenge/session).
 - Minimum → full upgrades in place. Undo removes only the manual record.
-- One daily challenge per local date (`daily:java:YYYY-MM-DD`). Answers are write-once.
+- One daily challenge per local date, in the active language (`daily:<language>:YYYY-MM-DD`). Switching language
+  never opens a second rewarded daily for the same date (XP dedupes daily rewards by date). Answers are write-once.
 - XP: daily 20 + 2/correct; habit min 10 / full 15 per habit-day; practice 5, max 2/day.
 - Streaks follow the schedule: unscheduled days are skipped, today never breaks a streak, weekly targets count weeks.
 - Consistency caps weekly-target credit and never penalizes today/the current week.
 - Schedule edits take effect today; history keeps the old schedule (`scheduleHistory`).
 - Backfill allowed up to 7 days; no future logging.
+- Plans (`src/domain/plan.ts`): the daily habit is always free. Free = 1 active language (switch once per 7 days) and
+  3 practice sessions/day; Pro = all languages, unlimited practice, insights. While `NEXT_PUBLIC_BILLING_ENABLED`
+  is off, everyone gets Pro features ("early access"). Entitlements are written only by the Stripe webhook.
+- Never sell streak protection or other pressure mechanics.
 
 ## Content rules
 - Questions are original. Never copy course/platform question banks.
-- Code questions need `checks` that pass `npm run verify:questions`. Bump `version` when an answer changes.
+- Code questions need `checks` that pass `npm run verify:questions` (JDK, python3, Node, PGlite). Bump `version` when an answer changes.
+- Use the helpers (`predict`, `predictPy`, `predictJs`, `predictSql`, `choiceIn`) so the shown code is the verified code.
 - No live AI calls for daily challenges.
 
 ## Security & privacy
@@ -58,7 +65,8 @@ Next 16 differs from older versions: read `node_modules/next/dist/docs/` before 
 
 ## Out of scope for the initial launch
 Arbitrary code execution, full curriculum, social features, native apps, fitness tracker, reading library,
-live AI features. Ask before: paid services, live payments, production deploys, destructive data/Git ops.
+live AI features. Ask before: paid services, live payments (switching Stripe to live keys), production deploys,
+price changes, destructive data/Git ops.
 
 ## Tone
 No shame-based copy, no manipulative streak mechanics, no invented testimonials or user counts.

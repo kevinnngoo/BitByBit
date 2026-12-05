@@ -97,6 +97,23 @@ describe("feedback", () => {
   });
 });
 
+describe("entitlements", () => {
+  it("lets users read only their own plan and never write it", async () => {
+    await db.exec(`insert into public.entitlements (user_id, plan, status) values ('${ALICE}', 'pro', 'active'), ('${BOB}', 'free', 'canceled')`);
+    const aliceSees = await as<{ user_id: string; plan: string }>("authenticated", ALICE, "select user_id, plan from public.entitlements");
+    expect(aliceSees).toEqual([{ user_id: ALICE, plan: "pro" }]);
+    expect(await as("anon", null, "select * from public.entitlements")).toEqual([]);
+    await expect(as("authenticated", BOB, `update public.entitlements set plan = 'pro' where user_id = '${BOB}'`)).rejects.toThrow(/permission denied/);
+    await expect(as("authenticated", BOB, `insert into public.entitlements (user_id, plan, status) values ('${BOB}', 'pro', 'active')`)).rejects.toThrow(/permission denied/);
+    await expect(as("authenticated", ALICE, `delete from public.entitlements where user_id = '${ALICE}'`)).rejects.toThrow(/permission denied/);
+  });
+
+  it("refuses to delete an account while its subscription is still billing", async () => {
+    await expect(as("authenticated", ALICE, "select public.delete_my_account()")).rejects.toThrow(/active subscription/);
+    // Bob's subscription is canceled, so the deletion suite below can delete him (and his entitlement cascades).
+  });
+});
+
 describe("account deletion", () => {
   it("deletes only the caller and cascades their data", async () => {
     await as("authenticated", BOB, "select public.delete_my_account()");

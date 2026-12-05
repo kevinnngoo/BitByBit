@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isLocalDate } from "@/lib/dates";
+import { LANGUAGE_IDS } from "@/content/languages";
 
 /**
  * Persisted application state. Everything here is validated on load, so a
@@ -11,6 +12,7 @@ import { isLocalDate } from "@/lib/dates";
 export const localDateSchema = z.string().refine(isLocalDate, "Expected YYYY-MM-DD");
 const isoSchema = z.string().min(1);
 const idSchema = z.string().min(1).max(100);
+export const languageSchema = z.enum(LANGUAGE_IDS);
 
 export const weekdaySchema = z.union([
   z.literal(0), z.literal(1), z.literal(2), z.literal(3),
@@ -115,7 +117,7 @@ export const challengeAttemptSchema = z.object({
   id: idSchema,
   kind: challengeKindSchema,
   date: localDateSchema,
-  language: z.literal("java"),
+  language: languageSchema,
   questionIds: z.array(idSchema).min(1).max(20),
   answers: z.array(answerSchema),
   startedAt: isoSchema,
@@ -155,9 +157,12 @@ export const profileSchema = z.object({
   weekStartsOn: weekdaySchema,
   onboardingCompleted: z.boolean(),
   careerGoal: careerGoalSchema.optional(),
-  language: z.literal("java"),
+  /** The language the daily challenge and learning path use. */
+  language: languageSchema,
+  /** When the language was last changed (free plans can switch once a week). */
+  languageChangedOn: localDateSchema.optional(),
   /** Topic ids the user is currently studying. Empty = everything they've unlocked. */
-  learningTopics: z.array(z.string().max(40)).max(40),
+  learningTopics: z.array(z.string().max(40)).max(100),
   dailyMinutes: z.number().int().min(5).max(240),
   theme: z.enum(["system", "light", "dark"]),
   createdAt: isoSchema,
@@ -189,7 +194,8 @@ export const focusTimerSchema = z.object({
 });
 export type FocusTimer = z.infer<typeof focusTimerSchema>;
 
-export const STATE_VERSION = 1 as const;
+/** v2: languages beyond Java. v1 data is valid v2 data (the migration is a no-op). */
+export const STATE_VERSION = 2 as const;
 
 export const appStateSchema = z.object({
   version: z.literal(STATE_VERSION),

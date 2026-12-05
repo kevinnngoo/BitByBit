@@ -8,6 +8,7 @@ import { parseStoredState } from "@/storage/local";
 import { mergeStates } from "./merge";
 import { ConflictError, InvalidRemoteError, push, reconcile, type CloudAdapter } from "./reconcile";
 import { cloudConfigured, supabase } from "./supabase";
+import { clearEntitlement, refreshEntitlement } from "./plan";
 
 /**
  * Background cloud sync for signed-in users. Local state stays the source of
@@ -152,11 +153,20 @@ function signedIn(uid: string, email?: string) {
   const changedUser = userId !== uid;
   userId = uid;
   setStatus({ email, phase: status.phase === "synced" && !changedUser ? "synced" : "syncing" });
-  if (changedUser) void run("reconcile");
+  if (changedUser) {
+    void run("reconcile");
+    void refreshEntitlement(uid);
+  }
+}
+
+/** Re-read the plan, e.g. after returning from checkout. */
+export function refreshPlan() {
+  if (userId) void refreshEntitlement(userId);
 }
 
 function signedOut() {
   userId = null;
+  clearEntitlement();
   setStatus({ phase: "signed-out", email: undefined, lastSyncedAt: undefined, error: undefined });
 }
 
@@ -177,7 +187,10 @@ export function startSync() {
   });
   onLocalChange(() => schedulePush());
   const pull = () => {
-    if (userId && Date.now() - lastPullAt > PULL_THROTTLE_MS) void run("reconcile");
+    if (userId && Date.now() - lastPullAt > PULL_THROTTLE_MS) {
+      void run("reconcile");
+      void refreshEntitlement(userId);
+    }
   };
   window.addEventListener("focus", pull);
   window.addEventListener("online", () => userId && void run("reconcile"));
@@ -208,7 +221,14 @@ export async function deleteAccount(): Promise<{ ok: true } | { ok: false; messa
   const db = supabase();
   if (!db || !userId) return { ok: false, message: "You're not signed in." };
   const { error } = await db.rpc("delete_my_account");
-  if (error) return { ok: false, message: "Couldn't delete your account. Please try again." };
+  if (error) {
+    return {
+      ok: false,
+      message: /active subscription/.test(error.message)
+        ? "You still have an active Pro subscription. Cancel it in Manage billing first so you aren't charged again, then delete your account."
+        : "Couldn't delete your account. Please try again.",
+    };
+  }
   await db.auth.signOut();
   writeMeta(null);
   signedOut();

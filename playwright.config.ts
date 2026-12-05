@@ -14,6 +14,8 @@ export default defineConfig({
     trace: "retain-on-failure",
     // Uses an installed Chrome if present; otherwise run `npx playwright install chromium`.
     ...(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {}),
+    // Or point at a specific Chromium binary.
+    ...(process.env.PW_EXECUTABLE_PATH ? { launchOptions: { executablePath: process.env.PW_EXECUTABLE_PATH } } : {}),
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },

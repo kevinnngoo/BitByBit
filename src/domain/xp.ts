@@ -35,8 +35,9 @@ export function computeXp(state: Pick<AppState, "attempts" | "completions">): Xp
   for (const a of state.attempts) {
     if (!a.completedAt) continue;
     if (a.kind === "daily") {
-      if (seenDaily.has(a.id)) continue; // defensive: duplicate ids never pay twice
-      seenDaily.add(a.id);
+      // One daily reward per local date, whatever language it was in (and duplicate ids never pay twice).
+      if (seenDaily.has(a.date)) continue;
+      seenDaily.add(a.date);
       const correct = a.answers.filter((x) => x.correct).length;
       challenges += XP_RULES.dailyChallengeComplete + correct * XP_RULES.perCorrectAnswer;
     } else {

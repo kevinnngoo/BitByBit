@@ -65,7 +65,7 @@ async function compileAndRun(check: QuestionCheck): Promise<RunResult> {
   }
 }
 
-const cases = QUESTIONS.flatMap((q) => q.checks.map((check, i) => ({ id: `${q.id}#${i + 1} (${check.kind})`, check })));
+const cases = QUESTIONS.filter((q) => q.language === "java").flatMap((q) => q.checks.map((check, i) => ({ id: `${q.id}#${i + 1} (${check.kind})`, check })));
 
 describe("Java question checks (JDK)", () => {
   it.concurrent.each(cases)("$id", async ({ check }) => {
