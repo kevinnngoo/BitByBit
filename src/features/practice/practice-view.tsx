@@ -1,18 +1,18 @@
 "use client";
 
 import { ArrowRight, Code, RotateCcw } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { AVAILABLE_TOPICS, QUESTIONS } from "@/content/bank";
 import { topicName } from "@/content/java-topics";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, Pill, SectionTitle } from "@/components/ui/primitives";
 import { attemptScore, mistakeQuestionIds, topicPerformance, type TopicStanding } from "@/domain/challenge";
-import { dailyAttempt, startPractice } from "@/domain/state";
+import { dailyAttempt } from "@/domain/state";
 import type { AppState } from "@/domain/types";
 import { formatDate, type LocalDate } from "@/lib/dates";
 import { cn } from "@/lib/cn";
-import { dispatch, useStore, useToday } from "@/store/app-store";
+import { useStore, useToday } from "@/store/app-store";
+import { useStartPractice } from "./use-start-practice";
 
 const STANDING: Record<TopicStanding, { label: string; tone: "neutral" | "accent" | "xp" | "warning" }> = {
   new: { label: "Not started", tone: "neutral" },
@@ -30,22 +30,13 @@ export function PracticeView() {
 }
 
 function Practice({ state, today }: { state: AppState; today: LocalDate }) {
-  const router = useRouter();
+  const start = useStartPractice();
   const [picked, setPicked] = useState<string[]>(state.profile.learningTopics);
   const perf = useMemo(() => topicPerformance(state.attempts, QUESTIONS), [state.attempts]);
   const mistakes = mistakeQuestionIds(state.attempts);
   const daily = dailyAttempt(state, today);
   const history = [...state.attempts].filter((a) => a.completedAt).sort((a, b) => (a.completedAt! < b.completedAt! ? 1 : -1)).slice(0, 8);
 
-  function start(mode: Parameters<typeof startPractice>[1]) {
-    let id: string | null = null;
-    dispatch((s, ctx) => {
-      const r = startPractice(s, mode, ctx);
-      id = r.attemptId;
-      return r.state;
-    });
-    if (id) router.push(`/challenge?attempt=${encodeURIComponent(id)}`);
-  }
 
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 

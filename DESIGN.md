@@ -77,8 +77,12 @@ brand motif: progress bars made of bits, the Bit Calendar, and topic nodes.
 - **Desktop (≥ 768px):** 15rem sidebar (wordmark, nav, habits, level), content up to 72rem. Today uses a
   main column plus a 20rem right rail (Bit Calendar, streak, consistency).
 - **Mobile:** top bar with level chip, bottom nav with four or five items, content in one column.
-- **Skill map:** on desktop, topic groups are columns and prerequisite edges connect nodes; selecting a
-  node opens a detail panel. On mobile, the same topics are a vertical path in curriculum order.
+- **Skill map:** on desktop (≥ 1024px), topic groups are columns and prerequisite edges connect nodes;
+  selecting a node opens a detail panel. Below that width, the same topics are a vertical path in
+  curriculum order, and tapping a topic expands its detail. Edges live in `src/content/java-topic-graph.ts`
+  and the map is built by the pure `buildSkillMap` in `src/domain/skill-map.ts`.
+- **Standing marker:** a square bit that fills as a topic gets stronger: dashed outline (not started),
+  one corner (learning), half (building), full (strong). The suggested next topic carries a blue "Next" tag.
 - **Lesson:** focus mode, no sidebar. The code pane and the question sit side by side on desktop and
   stack on mobile.
 
@@ -101,7 +105,8 @@ Each lands as its own commit on `design/hybrid-system`, with `npm run check` and
 1. Tokens and fonts: palette, Plex and Pixelify, dark theme. **Done in this branch.**
 2. App shell: sidebar, mobile nav, level card. **Done in this branch.**
 3. Today: graphite next-up block, right rail on desktop. **Done in this branch.**
-4. Skill map (desktop) and path (mobile) at `/map`, from one topic graph. **Done in this branch.**
+4. Skill map (desktop) and path (mobile) at `/map`, from one topic graph, with unit and e2e tests.
+   **Done in this branch.**
 5. Lesson screen: side-by-side code pane on desktop. *Next.*
 6. Library: study plans plus a filterable question list in Practice. *Next.*
 7. Bit companion art and the calendar fill animation. *Later.*

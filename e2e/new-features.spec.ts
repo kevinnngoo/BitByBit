@@ -50,3 +50,24 @@ test("profile explains sync when accounts aren't configured, and legal pages loa
   await page.goto("/terms");
   await expect(page.getByRole("heading", { name: "Terms of use" })).toBeVisible();
 });
+
+test("skill map shows standings and starts practice for a topic", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/map");
+  await expect(page.getByRole("heading", { name: "Skill map" })).toBeVisible();
+  const wide = (page.viewportSize()?.width ?? 0) >= 1024;
+  if (wide) {
+    // Desktop: graph node opens the detail panel.
+    await page.getByRole("button", { name: /^Strings, Not started/ }).click();
+    const panel = page.getByRole("complementary", { name: "Selected topic" });
+    await expect(panel.getByRole("heading", { name: "Strings" })).toBeVisible();
+    await panel.getByRole("button", { name: "Practice Strings" }).click();
+  } else {
+    // Mobile: the path row expands in place.
+    const row = page.getByRole("button", { name: /^Strings\s*Not started/ });
+    await row.click();
+    await expect(row).toHaveAttribute("aria-expanded", "true");
+    await page.getByRole("button", { name: "Practice Strings" }).click();
+  }
+  await expect(page).toHaveURL(/\/challenge\?attempt=/);
+});
