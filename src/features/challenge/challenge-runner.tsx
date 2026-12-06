@@ -119,9 +119,13 @@ function Runner({ attempt, state }: { attempt: ChallengeAttempt; state: AppState
   const title =
     attempt.kind === "daily" ? "Daily challenge" : attempt.kind === "review" ? "Mistake review" : lessonTopic ? `${topicName(lessonTopic)} lesson` : "Practice";
 
+  // With code, desktop puts the code pane and the question side by side; phones stack them.
+  const split = !!question.code;
+  const right = split ? "lg:col-start-2" : undefined;
+
   return (
     // On phones the runner fills the screen so the action bar sits at the bottom, within thumb reach.
-    <div className="mx-auto flex min-h-[calc(100dvh-max(1.25rem,env(safe-area-inset-top)))] max-w-2xl flex-col gap-5 sm:min-h-0">
+    <div className={cn("mx-auto flex min-h-[calc(100dvh-max(1.25rem,env(safe-area-inset-top)))] w-full flex-col gap-5 sm:min-h-0", split ? "max-w-2xl lg:max-w-6xl" : "max-w-2xl")}>
       <div className="flex items-center gap-3">
         <Link href={attempt.kind === "daily" ? "/today" : "/practice"} className="-m-1.5 rounded-md p-1.5 text-muted hover:bg-surface-2 hover:text-ink" aria-label="Exit challenge (progress is saved)">
           <X size={20} aria-hidden="true" />
@@ -134,59 +138,74 @@ function Runner({ attempt, state }: { attempt: ChallengeAttempt; state: AppState
         </span>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Pill tone="accent">{topicName(question.topic)}</Pill>
-        <Pill>{languageName(question.language)}</Pill>
-        <Pill>{DIFFICULTY[question.difficulty]}</Pill>
-        <span className="text-xs font-medium text-faint">{QUESTION_TYPE_LABELS[question.type]}</span>
-      </div>
-
-      <h1 ref={headingRef} tabIndex={-1} className="font-display text-xl font-semibold leading-snug tracking-tight text-ink outline-none sm:text-[1.35rem]">
-        <span className="sr-only">
-          Question {index + 1} of {total}.{" "}
-        </span>
-        {question.prompt}
-      </h1>
-
-      {question.code && <CodeBlock code={question.code} language={question.language} />}
-
-      <fieldset>
-        <legend className="sr-only">Choose an answer. Press 1 to {options.length} to select, Enter to check.</legend>
-        <div role="radiogroup" aria-label="Answers" className="flex flex-col gap-2.5">
-          {options.map((o, i) => (
-            <OptionButton
-              key={o.id}
-              index={i}
-              text={o.text}
-              code={!!question.codeOptions}
-              selected={(answer?.selectedOptionId ?? selected) === o.id}
-              state={!answer ? "idle" : o.id === question.correctOptionId ? "correct" : o.id === answer.selectedOptionId ? "wrong" : "dim"}
-              disabled={!!answer}
-              onSelect={() => setSelected(o.id)}
-            />
-          ))}
+      <div
+        className={cn(
+          "flex flex-1 flex-col gap-5",
+          split && "lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_1fr] lg:gap-x-10 lg:gap-y-5",
+        )}
+      >
+        <div className={cn("flex flex-wrap items-center gap-2", right)}>
+          <Pill tone="accent">{topicName(question.topic)}</Pill>
+          <Pill>{languageName(question.language)}</Pill>
+          <Pill>{DIFFICULTY[question.difficulty]}</Pill>
+          <span className="text-xs font-medium text-faint">{QUESTION_TYPE_LABELS[question.type]}</span>
         </div>
-      </fieldset>
 
-      {answer ? (
-        <div ref={feedbackRef} tabIndex={-1} role="status" className="animate-rise-in mt-auto outline-none sm:mt-0">
-          <Feedback question={question} correct={answer.correct} />
-          <div className="mt-4 flex items-center justify-between gap-3 sticky bottom-0 z-10 -mx-4 border-t border-line bg-bg/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
-            <button type="button" onClick={() => setReportOpen(true)} className="inline-flex items-center gap-1.5 text-xs font-medium text-faint hover:text-ink">
-              <Flag size={13} aria-hidden="true" /> Report a problem
-            </button>
-            <Button size="lg" onClick={next}>
-              {firstUnanswered(attempt) ? "Continue" : "See results"} <ArrowRight size={18} aria-hidden="true" />
+        <h1 ref={headingRef} tabIndex={-1} className={cn("font-display text-xl font-semibold leading-snug tracking-tight text-ink outline-none sm:text-[1.35rem]", right)}>
+          <span className="sr-only">
+            Question {index + 1} of {total}.{" "}
+          </span>
+          {question.prompt}
+        </h1>
+
+        {question.code && (
+          <CodeBlock
+            code={question.code}
+            language={question.language}
+            title={languageName(question.language)}
+            lineNumbers
+            className="lg:sticky lg:top-8 lg:col-start-1 lg:row-span-4 lg:row-start-1 lg:self-start"
+          />
+        )}
+
+        <fieldset className={right}>
+          <legend className="sr-only">Choose an answer. Press 1 to {options.length} to select, Enter to check.</legend>
+          <div role="radiogroup" aria-label="Answers" className="flex flex-col gap-2.5">
+            {options.map((o, i) => (
+              <OptionButton
+                key={o.id}
+                index={i}
+                text={o.text}
+                code={!!question.codeOptions}
+                selected={(answer?.selectedOptionId ?? selected) === o.id}
+                state={!answer ? "idle" : o.id === question.correctOptionId ? "correct" : o.id === answer.selectedOptionId ? "wrong" : "dim"}
+                disabled={!!answer}
+                onSelect={() => setSelected(o.id)}
+              />
+            ))}
+          </div>
+        </fieldset>
+
+        {answer ? (
+          <div ref={feedbackRef} tabIndex={-1} role="status" className={cn("animate-rise-in mt-auto outline-none sm:mt-0", right)}>
+            <Feedback question={question} correct={answer.correct} />
+            <div className="sticky bottom-0 z-10 -mx-4 mt-4 flex items-center justify-between gap-3 border-t border-line bg-bg/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+              <button type="button" onClick={() => setReportOpen(true)} className="inline-flex items-center gap-1.5 text-xs font-medium text-faint hover:text-ink">
+                <Flag size={13} aria-hidden="true" /> Report a problem
+              </button>
+              <Button size="lg" onClick={next}>
+                {firstUnanswered(attempt) ? "Continue" : "See results"} <ArrowRight size={18} aria-hidden="true" />
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className={cn("sticky bottom-0 z-10 -mx-4 mt-auto flex justify-end self-stretch border-t border-line bg-bg/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:mt-0 sm:self-auto sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none", right, split && "lg:self-start")}>
+            <Button size="lg" onClick={submit} disabled={!selected} className="w-full sm:w-auto">
+              Check answer
             </Button>
           </div>
-        </div>
-      ) : (
-        <div className="mt-auto flex justify-end sm:mt-0 sticky bottom-0 z-10 -mx-4 border-t border-line bg-bg/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
-          <Button size="lg" onClick={submit} disabled={!selected} className="w-full sm:w-auto">
-            Check answer
-          </Button>
-        </div>
-      )}
+        )}
+      </div>
 
       <ReportDialog open={reportOpen} onClose={() => setReportOpen(false)} questionId={question.id} />
     </div>

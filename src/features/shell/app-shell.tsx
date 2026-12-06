@@ -62,38 +62,40 @@ export function AppShell({ children }: { children: ReactNode }) {
   const wide = WIDE_ROUTES.some((r) => pathname.startsWith(r));
 
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
+    <div className={cn("min-h-dvh", !focusMode && "md:grid md:grid-cols-[15rem_1fr]")}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2">
         Skip to content
       </a>
 
-      {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-dvh flex-col gap-7 border-r border-line bg-surface px-3 py-5 md:flex">
-        <Link href="/today" className="px-2.5" aria-label="BitByBit home">
-          <Wordmark />
-        </Link>
-        <nav aria-label="Main" className="flex flex-col gap-0.5">
-          {NAV.map((item) => {
-            const active = isActive(pathname, item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "flex items-center gap-3 rounded-[var(--radius-sm)] px-2.5 py-2 text-[0.9375rem] transition-colors",
-                  active ? "bg-surface-2 font-semibold text-ink" : "font-medium text-muted hover:bg-surface-2 hover:text-ink",
-                )}
-              >
-                <item.icon size={18} strokeWidth={2} aria-hidden="true" className={active ? "text-accent" : undefined} />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-        {state && <SidebarHabits state={state} />}
-        <div className="mt-auto">{state && <LevelCard state={state} />}</div>
-      </aside>
+      {/* Desktop sidebar (hidden in focus mode: lessons and challenges get the whole screen) */}
+      {!focusMode && (
+        <aside className="sticky top-0 hidden h-dvh flex-col gap-7 border-r border-line bg-surface px-3 py-5 md:flex">
+          <Link href="/today" className="px-2.5" aria-label="BitByBit home">
+            <Wordmark />
+          </Link>
+          <nav aria-label="Main" className="flex flex-col gap-0.5">
+            {NAV.map((item) => {
+              const active = isActive(pathname, item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex items-center gap-3 rounded-[var(--radius-sm)] px-2.5 py-2 text-[0.9375rem] transition-colors",
+                    active ? "bg-surface-2 font-semibold text-ink" : "font-medium text-muted hover:bg-surface-2 hover:text-ink",
+                  )}
+                >
+                  <item.icon size={18} strokeWidth={2} aria-hidden="true" className={active ? "text-accent" : undefined} />
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+          {state && <SidebarHabits state={state} />}
+          <div className="mt-auto">{state && <LevelCard state={state} />}</div>
+        </aside>
+      )}
 
       <div className="flex min-w-0 flex-col">
         {/* Mobile top bar */}
@@ -116,7 +118,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </header>
         )}
 
-        <main id="main" className={cn("mx-auto w-full flex-1 px-4 pt-5 sm:px-6 md:pt-8", wide ? "max-w-6xl md:px-8" : "max-w-4xl", focusMode ? "pt-[max(1.25rem,env(safe-area-inset-top))] pb-0 sm:pb-10" : "pb-28 md:pb-12")}>
+        <main id="main" className={cn("mx-auto w-full flex-1 px-4 pt-5 sm:px-6 md:pt-8", wide || focusMode ? "max-w-6xl md:px-8" : "max-w-4xl", focusMode ? "pt-[max(1.25rem,env(safe-area-inset-top))] pb-0 sm:pb-10" : "pb-28 md:pb-12")}>
           {snap.status === "ready" && snap.issue && <LoadIssueBanner issue={snap.issue} />}
           {snap.status === "ready" && snap.saveFailed && (
             <Banner>Your browser blocked saving. Progress from this session may not be kept after you close the tab.</Banner>
