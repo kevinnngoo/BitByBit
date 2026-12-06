@@ -52,7 +52,7 @@ export function Tabs({ tabs, label }: { tabs: { id: string; label: ReactNode; pa
       </div>
       {tabs.map((t) => (
         <div key={t.id} role="tabpanel" id={`${base}-panel-${t.id}`} aria-labelledby={`${base}-tab-${t.id}`} hidden={t.id !== selected} tabIndex={0} className="outline-none">
-          {t.id === selected && t.panel}
+          {t.panel}
         </div>
       ))}
     </div>

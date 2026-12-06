@@ -4,6 +4,7 @@ import { ArrowRight, Check, ChevronDown, Search, X } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { DIFFICULTY_LABELS, QUESTION_TYPE_LABELS, QUESTION_TYPES, type Question, type QuestionType } from "@/content/schema";
 import { topicName } from "@/content/topics";
+import { Bit } from "@/components/brand/bit";
 import { Button } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/primitives";
 import { filterQuestions, NO_FILTER, pickFromList, type QuestionFilter, type QuestionRow, type QuestionStatus, type StudyPlan } from "@/domain/library";
@@ -217,13 +218,16 @@ export function QuestionList({
             {filtered.length === rows.length ? `${rows.length} questions` : `Showing ${filtered.length} of ${rows.length}`}
           </p>
           <Button size="sm" disabled={filtered.length === 0} onClick={() => onPick(pickFromList(filtered, PRACTICE_QUESTION_COUNT))}>
-            Practice {Math.min(PRACTICE_QUESTION_COUNT, filtered.length)} from this list <ArrowRight size={15} aria-hidden="true" />
+            Practice {filtered.length > 0 ? `${Math.min(PRACTICE_QUESTION_COUNT, filtered.length)} ` : ""}from this list <ArrowRight size={15} aria-hidden="true" />
           </Button>
         </div>
       </div>
 
       {filtered.length === 0 ? (
-        <p className="p-6 text-center text-sm text-muted">No questions match these filters. Try fewer filters or another word.</p>
+        <div className="flex flex-col items-center gap-3 p-8 text-center">
+          <Bit size={48} />
+          <p className="text-sm text-muted">No questions match these filters. Try fewer filters or another word.</p>
+        </div>
       ) : (
         <>
           <div aria-hidden="true" className="hidden grid-cols-[minmax(0,1fr)_9rem_5rem_6rem_4.5rem] gap-4 border-b border-line px-4 py-2 text-xs font-medium text-faint md:grid">

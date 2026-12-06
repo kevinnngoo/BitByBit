@@ -234,6 +234,12 @@ body {
   to { transform: none; opacity: 1; }
 }
 .animate-bit-pop { animation: bit-pop var(--dur-slow) var(--ease-out) both; }
+/* Bit Calendar fill: from the bottom-left corner in four steps, about 480ms (DESIGN.md, Motion). */
+@keyframes bit-fill {
+  from { clip-path: inset(100% 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.animate-bit-fill { animation: bit-fill 480ms steps(4, jump-end) both; }
 .animate-rise-in { animation: rise-in var(--dur-base) var(--ease-out) both; }
 
 @media (prefers-reduced-motion: reduce) {

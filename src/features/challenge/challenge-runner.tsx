@@ -8,6 +8,7 @@ import { getQuestion } from "@/content/bank";
 import { topicName } from "@/content/topics";
 import { DIFFICULTY_LABELS, QUESTION_TYPE_LABELS, type Question } from "@/content/schema";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { Bit } from "@/components/brand/bit";
 import { Dialog } from "@/components/ui/dialog";
 import { BitProgress, Card, Pill, inputClass } from "@/components/ui/primitives";
 import { attemptScore, optionOrder } from "@/domain/challenge";
@@ -293,6 +294,7 @@ function Summary({ attempt, state }: { attempt: ChallengeAttempt; state: AppStat
 
   return (
     <div className="mx-auto flex max-w-xl flex-col items-center gap-6 pt-4 text-center">
+      <Bit mood={correct === total ? "cheer" : "happy"} size={72} />
       <div className="flex gap-1.5" aria-hidden="true">
         {attempt.questionIds.map((qid, i) => {
           const a = attempt.answers.find((x) => x.questionId === qid);

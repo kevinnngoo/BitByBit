@@ -1,9 +1,10 @@
 "use client";
 
 import { languageName } from "@/content/languages";
-import { ArrowRight, Clock, Code, Moon, Timer } from "lucide-react";
+import { ArrowRight, Clock, Code, Timer } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { Bit } from "@/components/brand/bit";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, Pill, SectionTitle } from "@/components/ui/primitives";
 import { attemptScore, currentQuestionIndex } from "@/domain/challenge";
@@ -77,7 +78,7 @@ function Today({ state, today, hour }: { state: AppState; today: LocalDate; hour
         </SectionTitle>
         {due.length === 0 ? (
           <Card className="flex items-center gap-3 text-sm text-muted">
-            <Moon size={18} aria-hidden="true" /> Nothing is scheduled today. Rest is part of the plan.
+            <Bit mood="resting" size={40} /> Nothing is scheduled today. Rest is part of the plan.
           </Card>
         ) : (
           <ul className="flex flex-col gap-3">

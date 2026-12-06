@@ -89,8 +89,11 @@ brand motif: progress bars made of bits, the Bit Calendar, and topic nodes.
 
 ## Bit (the companion)
 
-Bit is the staircase mark with a face. Use it sparingly: the empty states, the challenge results
-screen and rest days. Bit is never sad or disappointed. Not implemented yet; see increments.
+Bit is the staircase mark with a face: the bright top bit sitting on the logo's steps
+(`src/components/brand/bit.tsx`). Moods: `happy` (default), `cheer` (a clean result) and `resting`
+(rest days). Bit is never sad or disappointed. Used sparingly: the challenge and lesson results screen,
+the Today rest-day card, the Insights empty state and the empty question search. Decorative only
+(`aria-hidden`); the text beside it carries the meaning.
 
 ## Accessibility
 
@@ -117,5 +120,6 @@ Each lands as its own commit on `design/hybrid-system`, with `npm run check` and
    difficulty, type and your-status filters; try one question or practise five from the list). It replaced
    the old "Custom mix" topic picker: the topic filter takes several topics. Logic in
    `src/domain/library.ts`. **Done in this branch.**
-7. Bit companion art and the calendar fill animation. *Later.*
-8. Free and Pro marks on study plans (no billing logic). *After monetization is decided.*
+7. Bit companion and the Bit Calendar fill moment (`animate-bit-fill`, four steps over 480 ms, only when a
+   day's level rises while on screen; never on first render; off under reduced motion). **Done in this branch.**
+8. Free and Pro marks on study plans (no billing logic). *Deferred until the monetization model is final.*

@@ -1,5 +1,6 @@
 "use client";
 
+import { Bit } from "@/components/brand/bit";
 import { Lock } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, SectionTitle } from "@/components/ui/primitives";
@@ -64,7 +65,10 @@ export function InsightsCard({ state }: { state: AppState }) {
           <div>
             <h3 className="text-sm font-semibold text-ink">Worth another look</h3>
             {data.weakest.length === 0 ? (
-              <p className="mt-3 text-sm text-muted">No weak spots yet. Topics show up here once you&apos;ve answered a few questions in them and missed some.</p>
+              <div className="mt-3 flex items-start gap-3">
+                <Bit size={36} />
+                <p className="text-sm text-muted">No weak spots yet. Topics show up here once you&apos;ve answered a few questions in them and missed some.</p>
+              </div>
             ) : (
               <ul className="mt-3 flex flex-col gap-2 text-sm">
                 {data.weakest.map((t) => (
