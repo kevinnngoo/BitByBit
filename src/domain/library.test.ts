@@ -76,7 +76,8 @@ describe("question list", () => {
   });
 
   it("filters by topic, difficulty, type and status", () => {
-    expect(filterQuestions(rows, { ...NO_FILTER, topic: "strings" }, topicName).every((r) => r.question.topic === "strings")).toBe(true);
+    const two = filterQuestions(rows, { ...NO_FILTER, topics: ["strings", "loops"] }, topicName);
+    expect(new Set(two.map((r) => r.question.topic))).toEqual(new Set(["strings", "loops"]));
     expect(filterQuestions(rows, { ...NO_FILTER, difficulties: [3] }, topicName).every((r) => r.question.difficulty === 3)).toBe(true);
     expect(filterQuestions(rows, { ...NO_FILTER, type: "spot_bug" }, topicName).every((r) => r.question.type === "spot_bug")).toBe(true);
     expect(filterQuestions(rows, { ...NO_FILTER, status: "missed" }, topicName).map((r) => r.question.id)).toEqual([b.id]);

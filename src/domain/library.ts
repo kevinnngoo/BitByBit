@@ -56,20 +56,21 @@ export function questionRows(bank: readonly Question[], attempts: readonly Chall
 
 export interface QuestionFilter {
   query: string;
-  topic: string | null;
+  /** Empty means every topic. */
+  topics: readonly string[];
   /** Empty means every difficulty. */
   difficulties: readonly Question["difficulty"][];
   type: QuestionType | null;
   status: QuestionStatus | null;
 }
 
-export const NO_FILTER: QuestionFilter = { query: "", topic: null, difficulties: [], type: null, status: null };
+export const NO_FILTER: QuestionFilter = { query: "", topics: [], difficulties: [], type: null, status: null };
 
 /** Case-insensitive search over the prompt, takeaway, topic name, tags and code; every word must match. */
 export function filterQuestions(rows: readonly QuestionRow[], filter: QuestionFilter, topicName: (id: string) => string): QuestionRow[] {
   const words = filter.query.toLowerCase().split(/\s+/).filter(Boolean);
   return rows.filter(({ question: q, status }) => {
-    if (filter.topic && q.topic !== filter.topic) return false;
+    if (filter.topics.length > 0 && !filter.topics.includes(q.topic)) return false;
     if (filter.difficulties.length > 0 && !filter.difficulties.includes(q.difficulty)) return false;
     if (filter.type && q.type !== filter.type) return false;
     if (filter.status && status !== filter.status) return false;

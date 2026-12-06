@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Check, Search, X } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Search, X } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { DIFFICULTY_LABELS, QUESTION_TYPE_LABELS, QUESTION_TYPES, type Question, type QuestionType } from "@/content/schema";
 import { topicName } from "@/content/topics";
@@ -104,6 +104,7 @@ export function QuestionList({
 }) {
   const [filter, setFilter] = useState<QuestionFilter>(NO_FILTER);
   const [shown, setShown] = useState(PAGE);
+  const [topicsOpen, setTopicsOpen] = useState(false);
   const ids = useId();
   const types = useMemo(() => QUESTION_TYPES.filter((t) => rows.some((r) => r.question.type === t)), [rows]);
   const filtered = useMemo(() => filterQuestions(rows, filter, topicName), [rows, filter]);
@@ -113,6 +114,8 @@ export function QuestionList({
     setFilter((f) => ({ ...f, ...patch }));
     setShown(PAGE);
   }
+  const toggleTopic = (id: string) =>
+    update({ topics: filter.topics.includes(id) ? filter.topics.filter((x) => x !== id) : [...filter.topics, id] });
   const toggleDifficulty = (d: Question["difficulty"]) =>
     update({ difficulties: filter.difficulties.includes(d) ? filter.difficulties.filter((x) => x !== d) : [...filter.difficulties, d] });
 
@@ -133,17 +136,16 @@ export function QuestionList({
           />
         </label>
         <div className="flex flex-wrap items-center gap-2">
-          <label className="sr-only" htmlFor={`${ids}-topic`}>
-            Topic
-          </label>
-          <select id={`${ids}-topic`} className={select} value={filter.topic ?? ""} onChange={(e) => update({ topic: e.target.value || null })}>
-            <option value="">All topics</option>
-            {topics.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
+          <button
+            type="button"
+            aria-expanded={topicsOpen}
+            aria-controls={`${ids}-topics`}
+            onClick={() => setTopicsOpen((o) => !o)}
+            className={cn(select, "inline-flex items-center gap-1.5", filter.topics.length > 0 && "border-ink")}
+          >
+            {filter.topics.length === 0 ? "All topics" : filter.topics.length === 1 ? topicName(filter.topics[0]) : `${filter.topics.length} topics`}
+            <ChevronDown size={14} className={cn("text-muted transition-transform", topicsOpen && "rotate-180")} aria-hidden="true" />
+          </button>
           <div role="group" aria-label="Difficulty" className="flex">
             {([1, 2, 3] as const).map((d, i) => {
               const on = filter.difficulties.includes(d);
@@ -197,6 +199,19 @@ export function QuestionList({
             </button>
           )}
         </div>
+        {topicsOpen && (
+          <fieldset id={`${ids}-topics`} className="rounded-[var(--radius-sm)] border border-line p-3">
+            <legend className="px-1 text-xs font-medium text-muted">Topics to include</legend>
+            <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
+              {topics.map((t) => (
+                <label key={t.id} className="flex cursor-pointer items-center gap-2 py-1 text-sm text-ink">
+                  <input type="checkbox" className="size-4 accent-[var(--accent-fill)]" checked={filter.topics.includes(t.id)} onChange={() => toggleTopic(t.id)} />
+                  {t.name}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-muted" role="status">
             {filtered.length === rows.length ? `${rows.length} questions` : `Showing ${filtered.length} of ${rows.length}`}
