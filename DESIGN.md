@@ -108,8 +108,9 @@ Each lands as its own commit on `design/hybrid-system`, with `npm run check` and
 3. Today: graphite next-up block, right rail on desktop. **Done in this branch.**
 4. Skill map (desktop) and path (mobile) at `/map`, from one topic graph, with unit and e2e tests.
    **Done in this branch.**
-5. Lesson screen: side-by-side code pane on desktop. *Next, after the map and the Practice path share
-   one mastery rule.*
+5. Lesson screen: side-by-side code pane on desktop. *Next.* (The map, the Practice path, the
+   lesson summary and the language picker now share one rule: the four standings from `topicPerformance`,
+   read through `skillMapFor`.)
 6. Library: study plans plus a filterable question list in Practice. *Next.*
 7. Bit companion art and the calendar fill animation. *Later.*
 8. Free and Pro marks on study plans (no billing logic). *After monetization is decided.*

@@ -4,16 +4,18 @@ import { ArrowRight, Check, CircleCheck, Flag, Lightbulb, RotateCcw, X } from "l
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { QUESTIONS, getQuestion } from "@/content/bank";
+import { getQuestion } from "@/content/bank";
 import { topicName } from "@/content/topics";
 import { QUESTION_TYPE_LABELS, type Question } from "@/content/schema";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { BitProgress, Card, Pill, inputClass } from "@/components/ui/primitives";
 import { attemptScore, optionOrder } from "@/domain/challenge";
-import { learningPath, lessonTopicOf } from "@/domain/path";
+import { lessonTopicOf } from "@/domain/path";
+import { skillMapFor } from "@/domain/skill-map";
+import { BitMarker, STANDING_LABEL } from "@/features/map/standing";
 import { languageName } from "@/content/languages";
-import { TOPIC_BY_ID, TOPICS_BY_LANGUAGE } from "@/content/topics";
+import { TOPIC_BY_ID } from "@/content/topics";
 import { dailyAttempt, reportQuestion, startDailyChallenge, submitAnswer } from "@/domain/state";
 import type { AppState, ChallengeAttempt } from "@/domain/types";
 import { dailyChallengeXp, XP_RULES } from "@/domain/xp";
@@ -265,9 +267,7 @@ function Summary({ attempt, state }: { attempt: ChallengeAttempt; state: AppStat
   const lessonLanguage = lessonTopic ? TOPIC_BY_ID.get(lessonTopic)?.language : undefined;
   const skill =
     lessonTopic && lessonLanguage
-      ? learningPath(TOPICS_BY_LANGUAGE[lessonLanguage], QUESTIONS, state.attempts)
-          .units.flatMap((u) => u.skills)
-          .find((x) => x.topic.id === lessonTopic)
+      ? skillMapFor(lessonLanguage, state.attempts).nodes.find((n) => n.id === lessonTopic)
       : undefined;
 
   const clock = useToday(state);
@@ -310,10 +310,15 @@ function Summary({ attempt, state }: { attempt: ChallengeAttempt; state: AppStat
       {skill && (
         <Card className="w-full text-left">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display text-sm font-semibold text-ink">{skill.topic.name}</h2>
-            <span className="text-sm font-semibold text-accent">{skill.status === "mastered" ? "Mastered" : `${skill.mastered}/${skill.total} mastered`}</span>
+            <h2 className="font-display text-sm font-semibold text-ink">{skill.name}</h2>
+            <span className="flex items-center gap-1.5 text-sm font-semibold text-accent">
+              <BitMarker standing={skill.standing} />
+              {STANDING_LABEL[skill.standing]}
+            </span>
           </div>
-          <BitProgress total={skill.total} filled={skill.mastered} label={`${skill.topic.name}: ${skill.mastered} of ${skill.total} questions mastered`} />
+          <p className="mt-1 text-sm text-muted">
+            {skill.correct} of {skill.answered} answers correct across {skill.questionsSeen} of {skill.questionCount} questions.
+          </p>
         </Card>
       )}
 
@@ -344,14 +349,14 @@ function Summary({ attempt, state }: { attempt: ChallengeAttempt; state: AppStat
             <ButtonLink href="/practice" size="lg" variant="secondary">
               Back to path
             </ButtonLink>
-            {skill.status !== "mastered" && (
-              <Button size="lg" onClick={() => review({ kind: "lesson", topic: skill.topic.id })}>
+            {skill.standing !== "strong" && (
+              <Button size="lg" onClick={() => review({ kind: "lesson", topic: skill.id })}>
                 Keep going <ArrowRight size={18} aria-hidden="true" />
               </Button>
             )}
           </>
         ) : null}
-        {(!skill || skill.status === "mastered") && (
+        {(!skill || skill.standing === "strong") && (
           <ButtonLink href="/today" size="lg">
             Back to Today <ArrowRight size={18} aria-hidden="true" />
           </ButtonLink>

@@ -2,32 +2,17 @@
 
 import { ArrowRight } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { questionsFor } from "@/content/bank";
 import { LANGUAGES } from "@/content/languages";
-import { PREREQUISITES } from "@/content/topic-graph";
-import { TOPICS_BY_LANGUAGE } from "@/content/topics";
 import { Button } from "@/components/ui/button";
-import { topicPerformance, type TopicStanding } from "@/domain/challenge";
-import { buildSkillMap, type SkillMap, type SkillNode } from "@/domain/skill-map";
+import type { TopicStanding } from "@/domain/challenge";
+import { skillMapFor, type SkillMap, type SkillNode } from "@/domain/skill-map";
 import type { AppState } from "@/domain/types";
 import { cn } from "@/lib/cn";
 import type { LocalDate } from "@/lib/dates";
 import { useStore, useToday } from "@/store/app-store";
 import { LanguageSwitcher } from "@/features/practice/language-switcher";
 import { usePracticeStarter } from "@/features/practice/use-practice";
-
-const STANDING_LABEL: Record<TopicStanding, string> = {
-  new: "Not started",
-  learning: "Learning",
-  building: "Building",
-  strong: "Strong",
-};
-
-function countByTopic(questions: readonly { topic: string }[]) {
-  const m = new Map<string, number>();
-  for (const q of questions) m.set(q.topic, (m.get(q.topic) ?? 0) + 1);
-  return m;
-}
+import { BitMarker, STANDING_LABEL } from "./standing";
 
 export function SkillMapView() {
   const snap = useStore();
@@ -42,10 +27,7 @@ function SkillMapScreen({ state, today }: { state: AppState; today: LocalDate })
   const language = state.profile.language;
   const { start, plan } = usePracticeStarter(state, today);
   const practice = (topic: string) => start({ kind: "lesson", topic });
-  const map = useMemo(() => {
-    const bank = questionsFor(language);
-    return buildSkillMap(TOPICS_BY_LANGUAGE[language], PREREQUISITES[language], topicPerformance(state.attempts, bank), countByTopic(bank));
-  }, [state.attempts, language]);
+  const map = useMemo(() => skillMapFor(language, state.attempts), [state.attempts, language]);
   const [picked, setPicked] = useState<string | null>(null);
   const selectedId = picked ?? map.suggestedId ?? map.nodes[0].id;
   const suggested = map.nodes.find((n) => n.id === map.suggestedId);
@@ -86,33 +68,6 @@ function SkillMapScreen({ state, today }: { state: AppState; today: LocalDate })
       {/* Narrow screens: the same topics as a vertical path. */}
       <Path map={map} selectedId={picked} onToggle={(id) => setPicked((p) => (p === id ? null : id))} onPractice={practice} />
     </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Standing marker: a square bit that fills as the topic gets stronger.
-// ---------------------------------------------------------------------------
-
-function BitMarker({ standing, className, onFill }: { standing: TopicStanding; className?: string; onFill?: boolean }) {
-  // On a filled (strong) node the marker takes the node's text color instead.
-  const color = onFill ? "currentColor" : standing === "learning" ? "var(--xp-fill)" : "var(--accent-fill)";
-  return (
-    <svg viewBox="0 0 12 12" aria-hidden="true" className={cn("size-3 shrink-0", className)}>
-      <rect
-        x="0.75"
-        y="0.75"
-        width="10.5"
-        height="10.5"
-        rx="2"
-        fill="none"
-        stroke={standing === "new" ? "var(--border-strong)" : color}
-        strokeWidth="1.5"
-        strokeDasharray={standing === "new" ? "2 1.5" : undefined}
-      />
-      {standing === "learning" && <rect x="2.5" y="6" width="3.5" height="3.5" rx="0.5" fill={color} />}
-      {standing === "building" && <rect x="2.5" y="2.5" width="3.5" height="7" rx="0.5" fill={color} />}
-      {standing === "strong" && <rect x="2.5" y="2.5" width="7" height="7" rx="0.5" fill={color} />}
-    </svg>
   );
 }
 

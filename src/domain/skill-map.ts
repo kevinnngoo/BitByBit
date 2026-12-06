@@ -1,5 +1,10 @@
+import { questionsFor } from "@/content/bank";
+import type { LanguageId } from "@/content/languages";
 import type { Topic } from "@/content/schema";
-import type { TopicPerformance, TopicStanding } from "./challenge";
+import { PREREQUISITES } from "@/content/topic-graph";
+import { TOPICS_BY_LANGUAGE } from "@/content/topics";
+import { topicPerformance, type TopicPerformance, type TopicStanding } from "./challenge";
+import type { ChallengeAttempt } from "./types";
 
 export interface SkillNode {
   id: string;
@@ -80,4 +85,16 @@ export function buildSkillMap(
   const suggested = ready.find((n) => n.standing !== "new") ?? ready[0] ?? null;
 
   return { groups, nodes, edges, suggestedId: suggested?.id ?? null };
+}
+
+/**
+ * The skill map for one language from answer history. Every screen that shows
+ * topic progress (map, Practice path, lesson summary, language picker) reads
+ * this, so they all agree on standings and on what to do next.
+ */
+export function skillMapFor(language: LanguageId, attempts: readonly ChallengeAttempt[]): SkillMap {
+  const bank = questionsFor(language);
+  const counts = new Map<string, number>();
+  for (const q of bank) counts.set(q.topic, (counts.get(q.topic) ?? 0) + 1);
+  return buildSkillMap(TOPICS_BY_LANGUAGE[language], PREREQUISITES[language], topicPerformance(attempts, bank), counts);
 }

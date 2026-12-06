@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { questionsFor } from "@/content/bank";
 import { LANGUAGE_LIST, LANGUAGES, type LanguageId } from "@/content/languages";
-import { TOPICS_BY_LANGUAGE } from "@/content/topics";
 import { learningPath } from "@/domain/path";
+import { skillMapFor } from "@/domain/skill-map";
 import { FREE_LANGUAGE_SWITCH_DAYS, nextLanguageSwitch, setLanguage } from "@/domain/state";
 import type { AppState } from "@/domain/types";
 import { cn } from "@/lib/cn";
@@ -28,7 +27,7 @@ export function LanguageSwitcher({ state, today, pro }: { state: AppState; today
     <div>
       <div role="radiogroup" aria-label="Language" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
         {LANGUAGE_LIST.map((l) => {
-          const path = learningPath(TOPICS_BY_LANGUAGE[l.id], questionsFor(l.id), state.attempts);
+          const path = learningPath(skillMapFor(l.id, state.attempts));
           const on = l.id === current;
           return (
             <button
@@ -44,7 +43,7 @@ export function LanguageSwitcher({ state, today, pro }: { state: AppState; today
             >
               <span className="font-display text-sm font-semibold text-ink">{l.name}</span>
               <span className="text-[0.7rem] text-faint">
-                {path.masteredSkills}/{path.totalSkills} skills
+                {path.strongSkills}/{path.totalSkills} strong
               </span>
             </button>
           );

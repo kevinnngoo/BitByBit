@@ -2,13 +2,14 @@
 
 import { ArrowRight, ChevronDown, Code, RotateCcw } from "lucide-react";
 import { useMemo, useState } from "react";
-import { QUESTIONS, availableTopics, getQuestion, questionsFor } from "@/content/bank";
+import { QUESTIONS, availableTopics, getQuestion } from "@/content/bank";
 import { LANGUAGES } from "@/content/languages";
-import { TOPICS_BY_LANGUAGE, topicName } from "@/content/topics";
+import { topicName } from "@/content/topics";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, Pill, SectionTitle } from "@/components/ui/primitives";
 import { attemptScore, mistakeQuestionIds, topicPerformance, type TopicStanding } from "@/domain/challenge";
 import { learningPath, lessonTopicOf } from "@/domain/path";
+import { skillMapFor } from "@/domain/skill-map";
 import { PLAN } from "@/domain/plan";
 import { dailyAttempt, topicsInLanguage } from "@/domain/state";
 import type { AppState } from "@/domain/types";
@@ -40,7 +41,7 @@ function Practice({ state, today }: { state: AppState; today: LocalDate }) {
   // Keyed by language below, so switching resets the picked topics.
   const [picked, setPicked] = useState<string[]>(() => topicsInLanguage(state, language));
   const perf = useMemo(() => topicPerformance(state.attempts, QUESTIONS), [state.attempts]);
-  const path = useMemo(() => learningPath(TOPICS_BY_LANGUAGE[language], questionsFor(language), state.attempts), [state.attempts, language]);
+  const path = useMemo(() => learningPath(skillMapFor(language, state.attempts)), [state.attempts, language]);
   const mistakes = mistakeQuestionIds(state.attempts).filter((id) => getQuestion(id)?.language === language);
   const daily = dailyAttempt(state, today);
   const history = [...state.attempts].filter((a) => a.completedAt).sort((a, b) => (a.completedAt! < b.completedAt! ? 1 : -1)).slice(0, 8);
@@ -53,7 +54,7 @@ function Practice({ state, today }: { state: AppState; today: LocalDate }) {
       <header>
         <h1 className="font-display text-2xl font-bold tracking-tight">Practice</h1>
         <p className="mt-1 text-muted">
-          {lang.name}, five questions at a time. {path.masteredSkills} of {path.totalSkills} skills mastered.
+          {lang.name}, five questions at a time. {path.strongSkills} of {path.totalSkills} topics strong.
         </p>
       </header>
 
