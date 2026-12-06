@@ -112,6 +112,9 @@ Each lands as its own commit on `design/hybrid-system`, with `npm run check` and
    numbers) sits beside the question, on phones they stack. **Done in this branch.** The map, the
    Practice path, the lesson summary and the language picker share one rule: the four standings from
    `topicPerformance`, read through `skillMapFor`.
-6. Library: study plans plus a filterable question list in Practice. *Next.*
+6. Library in Practice, as tabs beside the path: study plans (one per curriculum group, described in
+   `src/content/study-plans.ts`, progress from the same standings) and the question list (search, topic,
+   difficulty, type and your-status filters; try one question or practise five from the list). Logic in
+   `src/domain/library.ts`. **Done in this branch.**
 7. Bit companion art and the calendar fill animation. *Later.*
 8. Free and Pro marks on study plans (no billing logic). *After monetization is decided.*

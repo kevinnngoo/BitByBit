@@ -71,3 +71,20 @@ test("skill map shows standings and starts practice for a topic", async ({ page 
   }
   await expect(page).toHaveURL(/\/challenge\?attempt=/);
 });
+
+test("library: study plans start a lesson, and the question list filters and starts a session", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/practice");
+  await page.getByRole("tab", { name: "Study plans" }).click();
+  await expect(page.getByRole("heading", { name: "Object-oriented" })).toBeVisible();
+  await page.getByRole("button", { name: "Start Object-oriented: Classes & objects" }).click();
+  await expect(page).toHaveURL(/attempt=practice%3Alesson%3Aclasses/);
+
+  await page.goto("/practice");
+  await page.getByRole("tab", { name: "Questions" }).click();
+  await page.getByRole("searchbox", { name: "Search questions" }).fill("hashmap");
+  await expect(page.getByText(/^Showing \d+ of \d+$/)).toBeVisible();
+  await page.getByRole("button", { name: /^Try: / }).first().click();
+  await expect(page).toHaveURL(/\/challenge\?attempt=practice%3A/);
+  await expect(page.getByText("1/1")).toBeVisible();
+});

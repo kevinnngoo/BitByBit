@@ -306,14 +306,22 @@ export function startDailyChallenge(state: AppState, ctx: ActionContext): AppSta
 /** Start a practice session for specific topics, or a review of past mistakes. Returns the new attempt id. */
 export function startPractice(
   state: AppState,
-  mode: { kind: "practice"; topics: string[] } | { kind: "review" } | { kind: "lesson"; topic: string },
+  mode:
+    | { kind: "practice"; topics: string[] }
+    | { kind: "review" }
+    | { kind: "lesson"; topic: string }
+    /** Specific questions picked from the library, in the active language. */
+    | { kind: "pick"; questionIds: string[] },
   ctx: ActionContext,
 ): { state: AppState; attemptId: string | null } {
-  const id = mode.kind === "lesson" ? `${lessonAttemptPrefix(mode.topic)}${ctx.newId()}` : `${mode.kind}:${ctx.newId()}`;
+  const id =
+    mode.kind === "lesson" ? `${lessonAttemptPrefix(mode.topic)}${ctx.newId()}` : `${mode.kind === "pick" ? "practice" : mode.kind}:${ctx.newId()}`;
   const language = mode.kind === "lesson" ? (getTopicLanguage(mode.topic) ?? state.profile.language) : state.profile.language;
   const bank = questionsFor(language);
   let questionIds: string[];
-  if (mode.kind === "lesson") {
+  if (mode.kind === "pick") {
+    questionIds = [...new Set(mode.questionIds)].filter((q) => getQuestion(q)?.language === language).slice(0, PRACTICE_QUESTION_COUNT);
+  } else if (mode.kind === "lesson") {
     questionIds = lessonQuestions({ bank, topic: mode.topic, attempts: state.attempts, seed: id });
   } else if (mode.kind === "review") {
     questionIds = mistakeQuestionIds(state.attempts)

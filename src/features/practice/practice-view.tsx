@@ -2,12 +2,14 @@
 
 import { ArrowRight, ChevronDown, Code, RotateCcw } from "lucide-react";
 import { useMemo, useState } from "react";
-import { QUESTIONS, availableTopics, getQuestion } from "@/content/bank";
+import { QUESTIONS, availableTopics, getQuestion, questionsFor } from "@/content/bank";
+import { STUDY_PLAN_DESCRIPTIONS } from "@/content/study-plans";
 import { LANGUAGES } from "@/content/languages";
 import { topicName } from "@/content/topics";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, Pill, SectionTitle } from "@/components/ui/primitives";
 import { attemptScore, mistakeQuestionIds, topicPerformance, type TopicStanding } from "@/domain/challenge";
+import { questionRows, studyPlans } from "@/domain/library";
 import { learningPath, lessonTopicOf } from "@/domain/path";
 import { skillMapFor } from "@/domain/skill-map";
 import { PLAN } from "@/domain/plan";
@@ -18,6 +20,8 @@ import { cn } from "@/lib/cn";
 import { useStore, useToday } from "@/store/app-store";
 import { LanguageSwitcher } from "./language-switcher";
 import { LearningPathView } from "./learning-path";
+import { QuestionList, StudyPlans } from "./library";
+import { Tabs } from "@/components/ui/tabs";
 import { usePracticeStarter } from "./use-practice";
 
 const STANDING: Record<TopicStanding, { label: string; tone: "neutral" | "accent" | "xp" | "warning" }> = {
@@ -41,11 +45,16 @@ function Practice({ state, today }: { state: AppState; today: LocalDate }) {
   // Keyed by language below, so switching resets the picked topics.
   const [picked, setPicked] = useState<string[]>(() => topicsInLanguage(state, language));
   const perf = useMemo(() => topicPerformance(state.attempts, QUESTIONS), [state.attempts]);
-  const path = useMemo(() => learningPath(skillMapFor(language, state.attempts)), [state.attempts, language]);
+  const map = useMemo(() => skillMapFor(language, state.attempts), [state.attempts, language]);
+  const path = useMemo(() => learningPath(map), [map]);
   const mistakes = mistakeQuestionIds(state.attempts).filter((id) => getQuestion(id)?.language === language);
   const daily = dailyAttempt(state, today);
   const history = [...state.attempts].filter((a) => a.completedAt).sort((a, b) => (a.completedAt! < b.completedAt! ? 1 : -1)).slice(0, 8);
   const { start, remaining, plan } = usePracticeStarter(state, today);
+
+  const plans = useMemo(() => studyPlans(map, STUDY_PLAN_DESCRIPTIONS[language]), [map, language]);
+  const rows = useMemo(() => questionRows(questionsFor(language), state.attempts), [state.attempts, language]);
+  const lesson = (topic: string) => start({ kind: "lesson", topic });
 
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
@@ -106,9 +115,19 @@ function Practice({ state, today }: { state: AppState; today: LocalDate }) {
         </Card>
       </div>
 
-      <section aria-labelledby="path-title">
-        <SectionTitle id="path-title">Your path</SectionTitle>
-        <LearningPathView path={path} onStart={(topic) => start({ kind: "lesson", topic })} />
+      <section aria-label="Learn">
+        <Tabs
+          label="Ways to learn"
+          tabs={[
+            { id: "path", label: "Your path", panel: <LearningPathView path={path} onStart={lesson} /> },
+            { id: "plans", label: "Study plans", panel: <StudyPlans plans={plans} onLesson={lesson} /> },
+            {
+              id: "questions",
+              label: "Questions",
+              panel: <QuestionList rows={rows} topics={availableTopics(language)} onPick={(questionIds) => start({ kind: "pick", questionIds })} />,
+            },
+          ]}
+        />
       </section>
 
       <details className="group rounded-[var(--radius-lg)] border border-line bg-surface p-4 [&_summary::-webkit-details-marker]:hidden">

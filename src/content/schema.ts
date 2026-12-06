@@ -30,6 +30,8 @@ export const QUESTION_TYPE_LABELS: Record<QuestionType, string> = {
   debugging: "Debugging",
 };
 
+export const DIFFICULTY_LABELS = { 1: "Easy", 2: "Medium", 3: "Tricky" } as const;
+
 const checkSchema = z.discriminatedUnion("kind", [
   /**
    * `program` is a complete program in the question's language (for SQL, a script

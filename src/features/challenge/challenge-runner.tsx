@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { getQuestion } from "@/content/bank";
 import { topicName } from "@/content/topics";
-import { QUESTION_TYPE_LABELS, type Question } from "@/content/schema";
+import { DIFFICULTY_LABELS, QUESTION_TYPE_LABELS, type Question } from "@/content/schema";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { BitProgress, Card, Pill, inputClass } from "@/components/ui/primitives";
@@ -24,8 +24,6 @@ import { dispatch, useStore, useToday } from "@/store/app-store";
 import { submitFeedback } from "@/sync/engine";
 import { CodeBlock, CodeText } from "../code/code-block";
 import { usePracticeStarter } from "../practice/use-practice";
-
-const DIFFICULTY = { 1: "Easy", 2: "Medium", 3: "Tricky" } as const;
 
 export function ChallengePage() {
   const snap = useStore();
@@ -147,7 +145,7 @@ function Runner({ attempt, state }: { attempt: ChallengeAttempt; state: AppState
         <div className={cn("flex flex-wrap items-center gap-2", right)}>
           <Pill tone="accent">{topicName(question.topic)}</Pill>
           <Pill>{languageName(question.language)}</Pill>
-          <Pill>{DIFFICULTY[question.difficulty]}</Pill>
+          <Pill>{DIFFICULTY_LABELS[question.difficulty]}</Pill>
           <span className="text-xs font-medium text-faint">{QUESTION_TYPE_LABELS[question.type]}</span>
         </div>
 
