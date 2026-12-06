@@ -202,7 +202,7 @@ function DayDetail({ day, state }: { day: CalendarDay; state: AppState }) {
   const attempts = state.attempts.filter((a) => a.date === day.date && a.completedAt);
   return (
     <div className="mt-4 rounded-[var(--radius-md)] bg-surface-2 p-4" aria-live="polite">
-      <h3 className="font-display font-semibold">{formatDate(day.date, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</h3>
+      <h2 className="font-display font-semibold">{formatDate(day.date, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</h2>
       {day.entries.length === 0 && sessions.length === 0 && attempts.length === 0 ? (
         <p className="mt-1 text-sm text-muted">{day.missed.length ? `Missed: ${day.missed.join(", ")}.` : day.pending.length ? "Nothing logged yet today." : "No activity. A rest day."}</p>
       ) : (

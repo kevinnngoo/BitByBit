@@ -163,7 +163,7 @@ function SidebarHabits({ state }: { state: AppState }) {
   const habits = state.habits.filter((h) => !h.archived);
   if (habits.length === 0) return null;
   return (
-    <section aria-labelledby="sidebar-habits" className="flex flex-col gap-1.5 px-2.5">
+    <div className="flex flex-col gap-1.5 px-2.5">
       <h2 id="sidebar-habits" className="text-[0.8125rem] font-medium text-faint">
         Habits
       </h2>
@@ -175,7 +175,7 @@ function SidebarHabits({ state }: { state: AppState }) {
           </li>
         ))}
       </ul>
-    </section>
+    </div>
   );
 }
 

@@ -42,7 +42,7 @@ export function LanguageSwitcher({ state, today, pro }: { state: AppState; today
               )}
             >
               <span className="font-display text-sm font-semibold text-ink">{l.name}</span>
-              <span className="text-[0.7rem] text-faint">
+              <span className={cn("text-[0.7rem]", on ? "text-muted" : "text-faint")}>
                 {path.strongSkills}/{path.totalSkills} strong
               </span>
             </button>

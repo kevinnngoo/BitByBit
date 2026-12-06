@@ -165,10 +165,10 @@ function Graph({ map, selectedId, onSelect }: { map: SkillMap; selectedId: strin
             const p = pos.get(n.id)!;
             const selected = n.id === selectedId;
             return (
+              <div key={n.id} className="contents">
               <button
-                key={n.id}
                 type="button"
-                aria-label={nodeLabel(n)}
+                aria-label={`${nodeLabel(n)}${n.id === map.suggestedId ? ", suggested next" : ""}`}
                 aria-pressed={selected}
                 onClick={() => onSelect(n.id)}
                 className={cn(
@@ -180,12 +180,17 @@ function Graph({ map, selectedId, onSelect }: { map: SkillMap; selectedId: strin
               >
                 <BitMarker standing={n.standing} onFill={n.standing === "strong"} />
                 <span className="line-clamp-2">{n.name}</span>
-                {n.id === map.suggestedId && (
-                  <span className="absolute -top-2 right-2 rounded-[3px] bg-signal px-1.5 text-[0.6875rem] leading-4 font-semibold text-bg">
-                    Next
-                  </span>
-                )}
               </button>
+              {n.id === map.suggestedId && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute rounded-[3px] bg-signal px-1.5 text-[0.6875rem] leading-4 font-semibold text-bg"
+                  style={{ left: p.x + nodeW - 8, top: p.y - 8, transform: "translateX(-100%)" }}
+                >
+                  Next
+                </span>
+              )}
+              </div>
             );
           })}
         </>

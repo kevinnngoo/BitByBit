@@ -69,7 +69,7 @@ export function StudyPlans({ plans, onLesson }: { plans: StudyPlan[]; onLesson: 
                   size="sm"
                   variant={plan.status === "in-progress" ? "primary" : "secondary"}
                   onClick={() => onLesson(plan.next!.id)}
-                  aria-label={`${plan.status === "not-started" ? "Start" : "Continue"} ${plan.group}: ${plan.next.name}`}
+                  aria-label={`${plan.status === "not-started" ? "Start plan" : "Continue"}: ${plan.group}, next ${plan.next.name}`}
                 >
                   {plan.status === "not-started" ? "Start plan" : "Continue"} <ArrowRight size={15} aria-hidden="true" />
                 </Button>
