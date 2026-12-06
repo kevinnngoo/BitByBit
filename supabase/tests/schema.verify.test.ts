@@ -95,6 +95,17 @@ describe("feedback", () => {
     for (let i = 0; i < 19; i++) await as("authenticated", ALICE, "insert into public.feedback (kind, message) values ('bug', 'x')");
     await expect(as("authenticated", ALICE, "insert into public.feedback (kind, message) values ('bug', 'x')")).rejects.toThrow(/rate limit/);
   });
+
+  it("keeps feedback insert-only and the rate-limit trigger off the API", async () => {
+    await expect(as("authenticated", ALICE, "update public.feedback set message = 'edited'")).rejects.toThrow(/permission denied/);
+    await expect(as("authenticated", ALICE, "delete from public.feedback")).rejects.toThrow(/permission denied/);
+    const [priv] = await as<{ anon: boolean; authed: boolean }>(
+      "authenticated",
+      ALICE,
+      "select has_function_privilege('anon', 'public.feedback_rate_limit()', 'execute') as anon, has_function_privilege('authenticated', 'public.feedback_rate_limit()', 'execute') as authed",
+    );
+    expect(priv).toEqual({ anon: false, authed: false });
+  });
 });
 
 describe("entitlements", () => {
