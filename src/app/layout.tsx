@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/figtree";
-import "@fontsource-variable/bricolage-grotesque";
-import "@fontsource-variable/jetbrains-mono";
-import "@fontsource/silkscreen";
+import "@fontsource-variable/ibm-plex-sans";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
+import "@fontsource-variable/pixelify-sans";
 import "./globals.css";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import { ServiceWorker } from "@/features/pwa/service-worker";
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
     template: "%s · BitByBit",
   },
   description:
-    "A daily learning habit for developers: five-minute Java challenges, flexible minimum and full goals, and a Bit Calendar that makes consistency visible.",
+    "A daily learning habit for developers: five-minute Java, Python, JavaScript and SQL challenges, flexible minimum and full goals, and a Bit Calendar that makes consistency visible.",
   applicationName: "BitByBit",
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "BitByBit", statusBarStyle: "default" },
@@ -26,8 +26,8 @@ export const viewport: Viewport = {
   // Lets content reach the screen edges on notched phones; the shell pads with safe-area insets.
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f5f4ef" },
-    { media: "(prefers-color-scheme: dark)", color: "#0e1110" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f5f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#14161a" },
   ],
 };
 

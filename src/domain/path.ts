@@ -1,31 +1,20 @@
-import type { Question, Topic } from "@/content/schema";
+import type { Question } from "@/content/schema";
 import { hashString, questionHistory, seededShuffle } from "./challenge";
+import type { SkillMap, SkillNode } from "./skill-map";
 import type { ChallengeAttempt } from "./types";
 
 /**
- * The learning path: the curriculum laid out as units (topic groups) of
- * skills (topics). Everything here is derived from answer history, never
- * stored, so it can't drift and needs no migration when the bank grows.
- *
- * A skill is "mastered" when the latest answer to every one of its questions
- * is correct. Adding questions to a topic later honestly moves it back to
- * "in progress". Nothing is ever locked: the path suggests an order, it
- * doesn't stop people who already know a topic from jumping ahead.
+ * The learning path: the skill map read as units (topic groups) of skills in
+ * curriculum order. It uses the map's standings and the map's suggestion, so
+ * the Practice path and the skill map never disagree about progress.
+ * Nothing is ever locked: the path suggests an order, it doesn't stop people
+ * who already know a topic from jumping ahead.
  */
 
 export const LESSON_QUESTION_COUNT = 5;
 
-export type SkillStatus = "new" | "started" | "mastered";
-
-export interface PathSkill {
-  topic: Topic;
-  total: number;
-  /** Distinct questions answered at least once. */
-  seen: number;
-  /** Distinct questions whose latest answer was correct. */
-  mastered: number;
-  status: SkillStatus;
-  /** The suggested next skill: the first one in curriculum order that isn't mastered. */
+export interface PathSkill extends SkillNode {
+  /** The suggested next skill (the map's suggestion). */
   current: boolean;
 }
 
@@ -33,57 +22,37 @@ export interface PathUnit {
   index: number;
   group: string;
   skills: PathSkill[];
-  mastered: number;
+  strong: number;
 }
 
 export interface LearningPath {
   units: PathUnit[];
   current: PathSkill | null;
-  masteredSkills: number;
+  strongSkills: number;
   totalSkills: number;
 }
 
-export function learningPath(
-  topics: readonly Topic[],
-  bank: readonly Question[],
-  attempts: readonly ChallengeAttempt[],
-): LearningPath {
-  const history = questionHistory(attempts);
-  const ordered = [...topics].sort((a, b) => a.order - b.order);
-  const skills: PathSkill[] = [];
-  for (const topic of ordered) {
-    const questions = bank.filter((q) => q.topic === topic.id);
-    if (questions.length === 0) continue;
-    let seen = 0;
-    let mastered = 0;
-    for (const q of questions) {
-      const h = history.get(q.id);
-      if (!h) continue;
-      seen++;
-      if (h.lastCorrect) mastered++;
-    }
-    const status: SkillStatus = mastered === questions.length ? "mastered" : seen > 0 ? "started" : "new";
-    skills.push({ topic, total: questions.length, seen, mastered, status, current: false });
-  }
-
-  const current = skills.find((s) => s.status !== "mastered") ?? null;
-  if (current) current.current = true;
+export function learningPath(map: SkillMap): LearningPath {
+  const skills: PathSkill[] = map.nodes
+    .filter((n) => n.questionCount > 0)
+    .sort((a, b) => a.order - b.order)
+    .map((n) => ({ ...n, current: n.id === map.suggestedId }));
 
   const units: PathUnit[] = [];
   for (const skill of skills) {
     let unit = units.at(-1);
-    if (!unit || unit.group !== skill.topic.group) {
-      unit = { index: units.length + 1, group: skill.topic.group, skills: [], mastered: 0 };
+    if (!unit || unit.group !== skill.group) {
+      unit = { index: units.length + 1, group: skill.group, skills: [], strong: 0 };
       units.push(unit);
     }
     unit.skills.push(skill);
-    if (skill.status === "mastered") unit.mastered++;
+    if (skill.standing === "strong") unit.strong++;
   }
 
   return {
     units,
-    current,
-    masteredSkills: skills.filter((s) => s.status === "mastered").length,
+    current: skills.find((s) => s.current) ?? null,
+    strongSkills: skills.filter((s) => s.standing === "strong").length,
     totalSkills: skills.length,
   };
 }

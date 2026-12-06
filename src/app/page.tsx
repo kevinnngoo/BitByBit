@@ -17,10 +17,10 @@ export default function LandingPage() {
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
         <Wordmark />
         <nav aria-label="Primary" className="flex items-center gap-2">
-          <ButtonLink href="/pricing" variant="ghost" size="sm" className="hidden sm:inline-flex">
+          <ButtonLink href="/pricing" variant="ghost" size="sm" className="max-sm:hidden">
             Pricing
           </ButtonLink>
-          <ButtonLink href="/today" variant="ghost" size="sm">
+          <ButtonLink href="/today" variant="ghost" size="sm" className="max-[399px]:hidden">
             Open app
           </ButtonLink>
           <ButtonLink href="/start" size="sm">
@@ -31,10 +31,10 @@ export default function LandingPage() {
 
       <main>
         {/* Hero */}
-        <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-10 lg:grid-cols-[1.05fr_1fr] lg:pt-16">
+        <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-10 lg:grid-cols-[1.05fr_1fr] lg:pt-16 [&>*]:min-w-0">
           <div>
-            <p className="font-pixel text-xs uppercase tracking-wider text-accent">For developers who want to show up</p>
-            <h1 className="mt-4 font-display text-[2.6rem] font-bold leading-[1.05] tracking-tight sm:text-6xl">
+            <p className="text-sm font-semibold text-accent">For developers who want to show up</p>
+            <h1 className="mt-4 font-display text-[2.25rem] font-bold leading-[1.05] tracking-tight min-[400px]:text-[2.6rem] sm:text-6xl">
               Become a better developer, <span className="text-accent">five minutes at a time.</span>
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted">
@@ -74,7 +74,7 @@ export default function LandingPage() {
         </section>
 
         {/* Bit Calendar */}
-        <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-20 lg:grid-cols-2">
+        <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-20 lg:grid-cols-2 [&>*]:min-w-0">
           <div>
             <h2 className="font-display text-3xl font-bold tracking-tight">Consistency you can see.</h2>
             <p className="mt-3 text-muted">
@@ -243,7 +243,7 @@ function Step({ n, icon, title, children }: { n: number; icon: React.ReactNode; 
         <span className="grid size-10 place-items-center rounded-[10px] bg-accent-soft text-accent" aria-hidden="true">
           {icon}
         </span>
-        <span className="font-pixel text-sm text-faint">0{n}</span>
+        <span className="font-pixel text-base text-faint">0{n}</span>
       </div>
       <h3 className="mt-5 font-display text-lg font-semibold">{title}</h3>
       <p className="mt-2 text-[0.95rem] leading-relaxed text-muted">{children}</p>

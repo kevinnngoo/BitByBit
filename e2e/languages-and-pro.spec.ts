@@ -17,7 +17,7 @@ test("a new user can pick Python, gets a Python daily challenge, and can switch 
   // Billing isn't configured in tests, so Pro features are free (early access): switching is immediate.
   await page.getByRole("radio", { name: /^SQL/ }).click();
   await expect(page.getByText(/^SQL, five questions at a time/)).toBeVisible();
-  await page.getByRole("button", { name: /^SELECT & WHERE: not started/ }).click();
+  await page.getByRole("button", { name: /^SELECT & WHERE: Not started/ }).click();
   await expect(page.getByText("SELECT & WHERE").first()).toBeVisible();
   await expect(page.locator(".code-block").first()).toContainText("-- employees");
 });

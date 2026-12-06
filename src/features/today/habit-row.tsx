@@ -85,7 +85,7 @@ export function HabitRow({ habit, ctx, date, extra }: { habit: Habit; ctx: Progr
         <div role="group" aria-label={`Log ${habit.name}`} className="flex overflow-hidden rounded-lg border border-line">
           <LevelButton
             label="Min"
-            fullLabel={`Mark ${habit.name} minimum goal done`}
+            fullLabel={`Min: mark ${habit.name} minimum goal done`}
             pressed={manual?.level === "minimum"}
             satisfied={status.level !== null}
             onClick={() => toggle("minimum")}
@@ -94,7 +94,7 @@ export function HabitRow({ habit, ctx, date, extra }: { habit: Habit; ctx: Progr
           {habit.fullGoal && (
             <LevelButton
               label="Full"
-              fullLabel={`Mark ${habit.name} full goal done`}
+              fullLabel={`Full: mark ${habit.name} full goal done`}
               pressed={manual?.level === "full"}
               satisfied={status.level === "full"}
               onClick={() => toggle("full")}

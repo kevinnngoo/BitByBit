@@ -25,18 +25,24 @@ localStorage). Accounts and cloud sync are fully coded but **switched off until 
 | Progress | Bit Calendar (shape-coded min/full/missed, arrow-key navigation, day detail), schedule-aware streaks, 28-day consistency, this week vs. last week, 10 achievements, XP and levels. All derived, never stored. |
 | Languages | Java, Python, JavaScript, SQL (`src/content/languages.ts`, topics per language in `src/content/topics.ts`, banks in `*-questions.ts`). Active language in `profile.language`; daily challenge, path, practice and review use it. One rewarded daily per date. Verified by `src/content/other-languages.verify.test.ts`. |
 | Pro / billing | `src/domain/plan.ts` (rules), `src/sync/plan.ts` (client entitlement + checkout/portal calls), `src/server/billing.ts` + `src/app/api/billing/*/route.server.ts` (Stripe), `supabase/migrations/20261204000000_entitlements.sql`. Pricing at `/pricing`, Plan card on Profile, Insights on Progress. Inert until env vars are set (README "Enabling payments"); until then Pro is free for everyone. |
-| Learning path | Practice shows 4 units / 23 skills in curriculum order. One-topic lessons (`startPractice({kind:"lesson"})`, ids `practice:lesson:<topic>:…`). Mastery = latest answer to every question in the topic is correct; derived in `src/domain/path.ts`. Nothing is locked. |
+| Learning path | Practice shows 4 units / 23 skills in curriculum order. One-topic lessons (`startPractice({kind:"lesson"})`, ids `practice:lesson:<topic>:…`). Progress uses the same four standings as the skill map (`topicPerformance` via `skillMapFor`); the path is the map read in curriculum order (`src/domain/path.ts`) and its "Next" is the map's suggestion. Nothing is locked. |
 | Mobile / PWA | `public/manifest.webmanifest`, icons in `public/icons` + `src/app/apple-icon.png` (regenerate with `node scripts/generate-icons.mjs`), `public/sw.js` (network-first pages, cache-first hashed assets, never cross-origin), registered in production only. Install hint on Profile. Pinned answer bar on phones. |
-| Practice | Topic practice ("Custom mix"), mistake review, topic standings (evidence-based; "Strong" needs enough data), history. |
+| Practice | Tabs for the path, study plans (one per curriculum group) and the question library (search; topic, difficulty, type and status filters; "Try" one question or practise five from the list, via `startPractice({kind:"pick"})`). Mistake review and history. Logic in `src/domain/library.ts`. |
+| Design system | `DESIGN.md` is the source of truth (hybrid direction: Studio frame, Pixel heart, RPG map). Skill map at `/map`, focus-mode lesson screen with a side-by-side code pane on desktop, the Bit companion (`src/components/brand/bit.tsx`) and the four-step Bit Calendar fill moment. |
 | Accounts & sync | Supabase magic link, guest→account merge, conflict-safe background sync, pull on focus, sign out (clears device), delete account, feedback form, question reports to the cloud. |
 | Database | `supabase/migrations/20261127000000_init.sql`: `user_state` (RLS, writes only via `save_state()` with optimistic concurrency), rate-limited `feedback`, `delete_my_account()`. |
 | Pages | Landing (no invented claims), `/privacy` and `/terms` (drafts with placeholders), light/dark, responsive with bottom nav on mobile and sidebar on desktop. |
 | Tooling | Vitest, Playwright (desktop + mobile), GitHub Actions CI, static export (`build:static`) + `scripts/prepare-preview.mjs`. |
 
-### Verification at handoff
-- `npm run check`: typecheck, lint, 75 unit tests, production build. All pass.
-- `npm run verify:questions`: 133 JDK checks + 7 PGlite tests of the SQL/RLS. All pass.
-- `npm run test:e2e`: 16 Playwright tests (core journey, persistence, no double XP, sessions, timer, achievements, legal pages). All pass, against both `next start` and the static export.
+### Verification (design branch, Dec 2026)
+- `npm run check`: typecheck, lint, 142 unit tests, production build. All pass.
+- `npm run verify:questions`: 224 checks (JDK, Python, Node, PGlite SQL/RLS). All pass. On Windows the
+  Python checks use `python` (override with `PYTHON`).
+- `npm run test:e2e`: 28 Playwright tests on desktop and mobile projects. All pass.
+- Audit of the production build (axe WCAG 2.1 A/AA + best practice, light and dark, 375 and 1440 px; overflow
+  at 320–1440 px; console errors; PWA manifest, icons and service worker; offline reloads of every app route
+  and answering offline): no findings after the fixes in `d0f39d5`. Accounts, sync and Stripe can only be
+  exercised end to end once Supabase and Stripe test keys exist.
 - `npm audit --omit=dev`: 0 vulnerabilities.
 
 ## Getting it running locally

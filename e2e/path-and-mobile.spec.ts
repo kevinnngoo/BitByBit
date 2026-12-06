@@ -14,7 +14,7 @@ test("the learning path runs a one-topic lesson and records progress on the skil
   await onboard(page);
   await page.goto("/practice");
   await expect(page.getByRole("heading", { name: "Fundamentals" })).toBeVisible();
-  await page.getByRole("button", { name: /^Variables & data types: not started/ }).click();
+  await page.getByRole("button", { name: /^Variables & data types: Not started/ }).click();
   await expect(page).toHaveURL(/attempt=practice%3Alesson%3Avariables/);
 
   for (let i = 0; ; i++) {
@@ -30,7 +30,7 @@ test("the learning path runs a one-topic lesson and records progress on the skil
 
   await expect(page.getByText("Lesson complete")).toBeVisible();
   await page.getByRole("link", { name: "Back to path" }).click();
-  await expect(page.getByRole("button", { name: /^Variables & data types: (mastered|\d+ of \d+ questions mastered)/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Variables & data types: (Learning|Building|Strong), \d+ of \d+ answers correct/ })).toBeVisible();
 });
 
 test("the app is installable: manifest, icons and service worker are served", async ({ page, request }) => {
