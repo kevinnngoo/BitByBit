@@ -20,6 +20,10 @@ const nextConfig: NextConfig = {
         // The service worker must never be served stale, or app updates would be stuck behind it.
         async headers() {
           return [
+            // Private beta: also covers files that have no meta tags (JSON, images).
+            ...(process.env.NEXT_PUBLIC_ALLOW_INDEXING === "1"
+              ? []
+              : [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }]),
             {
               source: "/sw.js",
               headers: [

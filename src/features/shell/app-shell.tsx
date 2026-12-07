@@ -1,6 +1,6 @@
 "use client";
 
-import { ChartColumn, CircleUserRound, Code, House, Network, Timer, TriangleAlert, User, type LucideIcon } from "lucide-react";
+import { ChartColumn, CircleUserRound, Code, House, MessageSquare, Network, Timer, TriangleAlert, User, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
@@ -93,7 +93,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             })}
           </nav>
           {state && <SidebarHabits state={state} />}
-          <div className="mt-auto">{state && <LevelCard state={state} />}</div>
+          <div className="mt-auto flex flex-col gap-3">
+            <Link href="/profile#feedback" className="flex items-center gap-2 rounded-[var(--radius-sm)] px-2.5 py-2 text-sm text-muted hover:bg-bg hover:text-ink">
+              <MessageSquare size={16} aria-hidden="true" /> Send beta feedback
+            </Link>
+            {state && <LevelCard state={state} />}
+          </div>
         </aside>
       )}
 
@@ -106,6 +111,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Link>
             <span className="flex items-center gap-2">
               {state && <LevelChip state={state} />}
+              <Link href="/profile#feedback" aria-label="Send beta feedback" className="grid size-11 place-items-center rounded-[var(--radius-sm)] text-muted">
+                <MessageSquare size={20} strokeWidth={2} aria-hidden="true" />
+              </Link>
               <Link
                 href="/profile"
                 aria-label="Profile"

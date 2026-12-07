@@ -5,7 +5,9 @@ import "@fontsource/ibm-plex-mono/500.css";
 import "@fontsource-variable/pixelify-sans";
 import "./globals.css";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
+import { allowIndexing } from "@/lib/indexing";
 import { ServiceWorker } from "@/features/pwa/service-worker";
+import { TelemetryBoot } from "@/features/telemetry/telemetry-boot";
 
 export const metadata: Metadata = {
   title: {
@@ -18,6 +20,8 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "BitByBit", statusBarStyle: "default" },
   formatDetection: { telephone: false },
+  // Private beta: keep pages out of search results until launch.
+  robots: allowIndexing ? undefined : { index: false, follow: false },
 };
 
 export const viewport: Viewport = {
@@ -40,6 +44,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-dvh">
         {children}
         <ServiceWorker />
+        <TelemetryBoot />
       </body>
     </html>
   );

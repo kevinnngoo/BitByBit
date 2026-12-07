@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Card, Pill, inputClass } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
-import { deleteAccount, sendMagicLink, signOut, submitFeedback, useSyncStatus } from "@/sync/engine";
+import { SIGNUPS_OPEN, deleteAccount, sendMagicLink, signOut, submitFeedback, useSyncStatus } from "@/sync/engine";
 
 const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL;
 
@@ -38,7 +38,9 @@ export function AccountCard() {
         <p className="flex items-center gap-2 font-semibold">
           <Cloud size={18} aria-hidden="true" /> Save your progress to an account
         </p>
-        <p className="mt-1 text-sm text-muted">Sign in with a link sent to your email. No password. Your progress on this device is kept and synced.</p>
+        <p className="mt-1 text-sm text-muted">
+          {SIGNUPS_OPEN ? "Sign in with a link sent to your email. No password." : "Accounts are invite-only during the beta. If you've been invited, enter that email for a sign-in link. No password."} Your progress on this device is kept and synced.
+        </p>
         {sent ? (
           <p className="mt-4 rounded-lg bg-accent-soft px-3 py-2.5 text-sm text-ink" role="status">
             Check <strong>{email}</strong> for a sign-in link. You can close this tab after clicking it.
