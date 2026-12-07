@@ -58,25 +58,22 @@ npm run verify:questions         # needs a JDK (17+) on PATH; also runs PGlite S
 Push to your own GitHub: `git remote add origin <url> && git push -u origin main`.
 
 ## What needs YOU (not code)
-1. **Supabase project** (free tier). Run the migration, set Auth Site URL plus the redirect
-   `https://<domain>/auth/callback` (and the localhost equivalent), enable email magic links, and add custom
-   SMTP before real users. Then put `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `.env.local` / Vercel.
-2. **Vercel project + domain**, then approve the first deploy.
-3. **Fill placeholders** in `/privacy` and `/terms` ([owner name], [contact email], [jurisdiction], refund policy) and get a legal review.
-4. **Stripe (test mode)**: follow README "Enabling payments". Going live with real charges is your call, after legal review.
-5. **Check the name, domain and trademark** for "BitByBit" before committing to the brand.
-6. Optional: `NEXT_PUBLIC_SUPPORT_EMAIL` lets signed-out users send feedback by email.
+Controlled beta status and the full owner checklist: **`docs/BETA.md`**. Shareable tester checklist: `docs/BETA_TESTERS.md`.
+- Live: https://bitbybit-fawn.vercel.app (Vercel `bitbybit`, Hobby). Supabase `osyxikcnefwqnekfcigm` has all migrations
+  including `beta_telemetry` (applied via the connector; the CLI needs `supabase migration repair` before `db push`).
+1. Supabase Auth: Site URL + redirect URLs, turn off "Allow new users to sign up", custom SMTP (Resend needs a domain).
+2. Fill placeholders in `/privacy` and `/terms` ([owner name], [contact email], [jurisdiction], refund policy) and get a legal review.
+3. Stripe stays in test mode and unset on Vercel. Going live is your call, after legal review and moving off Vercel Hobby.
+4. Check the name, domain and trademark for "BitByBit" before committing to the brand.
 
 ## Suggested next steps for Claude Code (in order)
-1. After Supabase exists: test sign-in, sync across two browsers, and account deletion end to end. Add a
-   Playwright test against a local Supabase (`supabase start`) if Docker is available.
-2. Deploy a private beta to Vercel (needs your approval).
-3. Add privacy-conscious analytics for activation and D1/D7/D30 retention, with disclosure on `/privacy`.
-4. Add tombstones in sync so deletions can't reappear after concurrent edits (`src/sync/merge.ts`).
-5. Grow the question bank 118 → 200 (use `predict()`/`choice()`; every code question needs checks).
-6. Add opt-in reminders (never guilt-based; the PWA shell and service worker exist now) and a difficulty preference.
-   Bump `VERSION` in `public/sw.js` if its caching strategy changes.
-7. Monetization (Stripe, server-side entitlements) only after retention is proven, and never live without approval.
+1. Once Supabase Auth is configured: test sign-in, invites, sync across two devices, and account deletion on production.
+   Add a Playwright test against a local Supabase (`supabase start`) if Docker is available.
+2. Watch `supabase/queries/beta-metrics.sql` (activation, D1/week-2 returns, errors, feedback) during the beta.
+3. Add tombstones in sync so deletions can't reappear after concurrent edits (`src/sync/merge.ts`).
+4. Grow the question bank 118 → 200 (use `predict()`/`choice()`; every code question needs checks).
+5. Add opt-in reminders (never guilt-based) and a difficulty preference. Bump `VERSION` in `public/sw.js` if caching changes.
+6. Monetization only after retention is proven, and never live without approval.
 
 ## Key decisions (and why)
 - **Pure domain layer** (`src/domain/`): every rule is `(state, ctx) => state` with explicit `today`/`now`, so it's testable and portable to a server.

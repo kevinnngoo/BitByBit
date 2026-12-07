@@ -15,6 +15,7 @@ import { applyTheme } from "@/lib/theme";
 import { dispatch, resetAll, useStore } from "@/store/app-store";
 import { HabitFormDialog } from "./habit-form";
 import { AccountCard, FeedbackCard } from "../account/account-card";
+import { UsageSharing } from "../telemetry/usage-sharing";
 import { InstallCard } from "../pwa/install-card";
 import { PlanCard } from "../billing/plan-card";
 import Link from "next/link";
@@ -203,6 +204,7 @@ function Profile({ state }: { state: AppState }) {
               <Pill>{state.reports.length}</Pill> question report{state.reports.length === 1 ? "" : "s"} saved on this device.
             </p>
           )}
+          <UsageSharing />
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={exportData}>
               <Download size={16} aria-hidden="true" /> Export data (JSON)
@@ -214,7 +216,7 @@ function Profile({ state }: { state: AppState }) {
         </Card>
       </section>
 
-      <section aria-labelledby="feedback-title">
+      <section id="feedback" aria-labelledby="feedback-title" className="scroll-mt-20">
         <SectionTitle id="feedback-title">Feedback</SectionTitle>
         <FeedbackCard />
         <p className="mt-4 flex gap-4 text-xs text-faint">

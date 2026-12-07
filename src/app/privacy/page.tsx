@@ -20,6 +20,20 @@ export default function PrivacyPage() {
       </section>
 
       <section>
+        <h2>Anonymous usage counts and error reports</h2>
+        <p>
+          To learn whether BitByBit helps people stay consistent, the app adds to a few daily totals, such as &ldquo;finished the daily
+          challenge&rdquo; or &ldquo;came back a week after starting&rdquo;. Each device adds to each total at most once a day. If something
+          breaks, the app also sends the error message and the page it happened on.
+        </p>
+        <p>
+          These reports contain no account or device identifiers, and we don&apos;t store IP addresses with them. Email addresses, links and
+          tokens are removed from error messages first. Your answers, notes and project names are never included. Turn this off anytime in
+          Profile → Your data. It&apos;s off automatically if your browser sends Global Privacy Control.
+        </p>
+      </section>
+
+      <section>
         <h2>With an account</h2>
         <ul>
           <li>
@@ -43,9 +57,9 @@ export default function PrivacyPage() {
       <section>
         <h2>Service providers</h2>
         <p>
-          Account data is stored with Supabase (database and authentication). Payments for Pro are processed by Stripe, which receives your email
+          Account data and the anonymous totals above are stored with Supabase (database and authentication). Sign-in emails are delivered by our email provider. Payments for Pro are processed by Stripe, which receives your email
           address and payment details under its own privacy policy. The website is hosted by our hosting provider. These providers process
-          data on our behalf under their own security and privacy terms. We don&apos;t currently use third-party analytics or advertising trackers.
+          data on our behalf under their own security and privacy terms. We don&apos;t use third-party analytics, cookies for tracking, or advertising trackers.
         </p>
       </section>
 
