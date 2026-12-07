@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- Code snippets wider than the screen now fade at the hidden edge, so it's clear you can scroll to see the
+  rest of the line (81 of 200 questions have a line too wide for a 390px phone). Screen readers hear the same hint.
+
 ## 0.4.0: More languages and BitByBit Pro
 - New languages, each with its own learning path, daily challenge and topics: Python (31 questions, 10 skills),
   JavaScript (27, 9 skills) and SQL (24, 8 skills). Every code question is run for real by `npm run verify:questions`

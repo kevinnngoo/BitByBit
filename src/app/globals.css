@@ -192,6 +192,8 @@ body {
   font-family: var(--font-mono);
   tab-size: 4;
 }
+.code-fade-left { background: linear-gradient(to right, var(--code-bg), transparent); }
+.code-fade-right { background: linear-gradient(to left, var(--code-bg), transparent); }
 .tok-keyword { color: var(--code-keyword); }
 .tok-string { color: var(--code-string); }
 .tok-number { color: var(--code-number); }
