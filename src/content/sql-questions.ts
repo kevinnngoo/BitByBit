@@ -6,7 +6,7 @@ import type { QuestionInput } from "./schema";
  * `npm run verify:questions`; the tables shown above the query are the data it runs on.
  */
 
-const employees: SqlTable = {
+export const employees: SqlTable = {
   name: "employees",
   columns: ["id integer", "name text", "dept text", "salary integer"],
   rows: [
@@ -18,7 +18,7 @@ const employees: SqlTable = {
   ],
 };
 
-const scores: SqlTable = {
+export const scores: SqlTable = {
   name: "scores",
   columns: ["player text", "points integer"],
   rows: [
@@ -28,7 +28,7 @@ const scores: SqlTable = {
   ],
 };
 
-const customers: SqlTable = {
+export const customers: SqlTable = {
   name: "customers",
   columns: ["id integer", "name text"],
   rows: [
@@ -38,7 +38,7 @@ const customers: SqlTable = {
   ],
 };
 
-const orders: SqlTable = {
+export const orders: SqlTable = {
   name: "orders",
   columns: ["id integer", "customer_id integer", "total integer"],
   rows: [

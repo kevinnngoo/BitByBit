@@ -12,7 +12,8 @@
 - [ ] Tombstones in sync so deletions can't reappear after concurrent edits
 - [ ] Server-validated rewards if leaderboards/social features ever exist
 - [ ] Opt-in reminders (PWA), never guilt-based
-- [ ] Questions: Java 118 → 200; Python/JS/SQL to 50+ each; difficulty preference
+- [x] Questions: every skill in every language has a full 5-question lesson (Java 127, Python 60, JS 54, SQL 48)
+- [ ] Questions: Java → 200; Python/JS/SQL → 80+ each; difficulty preference
 - [ ] Owner: Stripe test-mode setup (README "Enabling payments"), then decide refund policy and go-live
 - [ ] Server-side check of the free practice limit if abuse ever matters (today it's client-side)
 

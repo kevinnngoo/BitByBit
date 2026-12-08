@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import { QUESTIONS, availableTopics, questionsFor } from "./bank";
 import { LANGUAGE_IDS, LANGUAGES } from "./languages";
 import { TOPIC_BY_ID } from "./topics";
+import { LESSON_QUESTION_COUNT } from "@/domain/path";
 
 describe("question bank", () => {
-  it("has at least 100 Java questions and 20+ in every other language", () => {
-    expect(questionsFor("java").length).toBeGreaterThanOrEqual(100);
-    for (const l of LANGUAGE_IDS) expect(questionsFor(l).length, l).toBeGreaterThanOrEqual(20);
+  it("has at least 120 Java questions and 48+ in every other language", () => {
+    expect(questionsFor("java").length).toBeGreaterThanOrEqual(120);
+    for (const l of LANGUAGE_IDS) expect(questionsFor(l).length, l).toBeGreaterThanOrEqual(48);
   });
 
   it("keeps every question's id prefix, topic and language consistent", () => {
@@ -16,9 +17,9 @@ describe("question bank", () => {
     }
   });
 
-  it("gives every topic in every language at least 3 questions", () => {
+  it("gives every skill in every language a full lesson (LESSON_QUESTION_COUNT questions)", () => {
     for (const l of LANGUAGE_IDS) {
-      for (const t of availableTopics(l)) expect(questionsFor(l).filter((q) => q.topic === t.id).length, t.id).toBeGreaterThanOrEqual(3);
+      for (const t of availableTopics(l)) expect(questionsFor(l).filter((q) => q.topic === t.id).length, t.id).toBeGreaterThanOrEqual(LESSON_QUESTION_COUNT);
     }
   });
 

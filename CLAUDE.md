@@ -12,7 +12,7 @@ Atomic Habits–inspired growth platform. Every feature must help people stay co
 ## Current priorities (in order)
 1. Owner setup: Supabase project + Vercel deploy (code is ready; see README "Enabling accounts").
 2. Private beta + privacy-conscious analytics for activation and retention.
-3. Grow the question banks (Java 118, Python 31, JavaScript 27, SQL 24) with verified checks.
+3. Grow the question banks (Java 127, Python 60, JavaScript 54, SQL 48; every skill has 5+) with verified checks.
 4. Payments: Stripe is built and tested in test mode only. Going live needs the owner's explicit approval.
 See `docs/ROADMAP.md` and `docs/BACKLOG.md`.
 

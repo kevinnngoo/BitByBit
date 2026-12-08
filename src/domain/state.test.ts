@@ -116,11 +116,12 @@ describe("daily challenge", () => {
   });
 
   it("fills a narrow topic first before topping up from others", () => {
-    const counts = new Map<string, number>();
-    for (const q of QUESTIONS) counts.set(q.topic, (counts.get(q.topic) ?? 0) + 1);
-    const [topic, n] = [...counts].sort((a, b) => a[1] - b[1])[0];
-    expect(n).toBeLessThan(5);
-    const ids = selectQuestions({ bank: QUESTIONS, topics: [topic], attempts: [], today: TODAY, seed: "y", count: 5, maxPerTopic: 5 });
+    // Every real skill has a full lesson's worth now, so narrow one on purpose.
+    const topic = "loops";
+    const n = 3;
+    const narrow = QUESTIONS.filter((q) => q.topic === topic).slice(0, n);
+    const bank = [...QUESTIONS.filter((q) => q.topic !== topic), ...narrow];
+    const ids = selectQuestions({ bank, topics: [topic], attempts: [], today: TODAY, seed: "y", count: 5, maxPerTopic: 5 });
     expect(ids).toHaveLength(5);
     expect(ids.filter((id) => getQuestion(id)!.topic === topic)).toHaveLength(n);
   });

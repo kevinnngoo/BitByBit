@@ -2,14 +2,15 @@
 
 **Become a better developer, five minutes at a time.**
 
-A daily learning habit app for developers: five-question Java challenges with real explanations,
-flexible minimum/full goals, schedule-aware streaks, and a pixel Bit Calendar.
+A daily learning habit app for developers: five-question challenges in Java, Python, JavaScript or SQL
+with real explanations, a learning path of short lessons, flexible minimum/full goals, schedule-aware
+streaks, and a pixel Bit Calendar. Installs on phones as an app.
 
 Works with no backend (guest mode, data in the browser). Accounts and cloud sync turn on when
 Supabase env vars are set. See `docs/ROADMAP.md`.
 
 ## Getting started
-Requirements: Node 22+, npm. Optional: JDK 17+ to verify questions.
+Requirements: Node 22+, npm. Optional: JDK 17+ and python3 to verify questions.
 
 ```bash
 npm install

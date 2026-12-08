@@ -1,6 +1,7 @@
 import type { QuestionInput } from "./schema";
 import { program, UTIL, withTypes } from "./java-helpers";
 import { JAVA_QUESTIONS_2 } from "./java-questions-2";
+import { JAVA_QUESTIONS_3 } from "./java-questions-3";
 
 /**
  * BitByBit original Java question bank.
@@ -1692,4 +1693,4 @@ System.out.println(name.length());`,
   },
 ];
 
-export const JAVA_QUESTIONS: QuestionInput[] = [...JAVA_QUESTIONS_1, ...JAVA_QUESTIONS_2];
+export const JAVA_QUESTIONS: QuestionInput[] = [...JAVA_QUESTIONS_1, ...JAVA_QUESTIONS_2, ...JAVA_QUESTIONS_3];

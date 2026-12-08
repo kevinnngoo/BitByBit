@@ -17,7 +17,8 @@ Progress screen with filters and day detail.
 ## ✅ Phase 3: Expanded coding experience
 Topic practice, mistake review, light spaced repetition, topic standings, session logging,
 focus timer, 118 verified questions, achievements, weekly recap.
-Later: smarter spaced repetition, difficulty preferences, 200+ questions.
+Since then: Python, JavaScript and SQL tracks, learning path, 288 verified questions (5+ per skill).
+Later: smarter spaced repetition, difficulty preferences, more questions per skill.
 
 ## 🚧 Phase 4: Production foundation
 Done (code): Supabase schema + RLS (tested), magic-link auth, guest→account sync, account deletion,

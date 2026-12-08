@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- Question banks grown from 200 to 288 original questions, all checked on real runtimes: Python 31 → 60,
+  JavaScript 27 → 54, SQL 24 → 48, Java 118 → 127. Every skill in every language now has at least a full
+  five-question lesson (Python, JavaScript and SQL skills have six), enforced by the bank tests.
+- New topics covered include float precision, `or` defaults, `zip`, `@property`, `try`/`else`, hoisting,
+  `slice` vs `splice`, `Promise.race`, `this` in arrow functions, `BETWEEN`, `DISTINCT`, NULL ordering,
+  `COUNT` after `LEFT JOIN`, accidental cross joins, `RETURNING`, wildcard generics and `ArrayDeque` stacks.
+- HANDOFF rewritten for the multi-language app.
 - Code snippets wider than the screen now fade at the hidden edge, so it's clear you can scroll to see the
   rest of the line (81 of 200 questions have a line too wide for a 390px phone). Screen readers hear the same hint.
 
