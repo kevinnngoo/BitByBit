@@ -4,16 +4,19 @@ import { ArrowRight, Check, CircleCheck, Flag, Lightbulb, RotateCcw, X } from "l
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { QUESTIONS, getQuestion } from "@/content/bank";
+import { getQuestion } from "@/content/bank";
 import { topicName } from "@/content/topics";
-import { QUESTION_TYPE_LABELS, type Question } from "@/content/schema";
+import { DIFFICULTY_LABELS, QUESTION_TYPE_LABELS, type Question } from "@/content/schema";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { Bit } from "@/components/brand/bit";
 import { Dialog } from "@/components/ui/dialog";
 import { BitProgress, Card, Pill, inputClass } from "@/components/ui/primitives";
 import { attemptScore, optionOrder } from "@/domain/challenge";
-import { learningPath, lessonTopicOf } from "@/domain/path";
+import { lessonTopicOf } from "@/domain/path";
+import { skillMapFor } from "@/domain/skill-map";
+import { BitMarker, STANDING_LABEL } from "@/features/map/standing";
 import { languageName } from "@/content/languages";
-import { TOPIC_BY_ID, TOPICS_BY_LANGUAGE } from "@/content/topics";
+import { TOPIC_BY_ID } from "@/content/topics";
 import { dailyAttempt, reportQuestion, startDailyChallenge, submitAnswer } from "@/domain/state";
 import type { AppState, ChallengeAttempt } from "@/domain/types";
 import { dailyChallengeXp, XP_RULES } from "@/domain/xp";
@@ -22,8 +25,6 @@ import { dispatch, useStore, useToday } from "@/store/app-store";
 import { submitFeedback } from "@/sync/engine";
 import { CodeBlock, CodeText } from "../code/code-block";
 import { usePracticeStarter } from "../practice/use-practice";
-
-const DIFFICULTY = { 1: "Easy", 2: "Medium", 3: "Tricky" } as const;
 
 export function ChallengePage() {
   const snap = useStore();
@@ -117,9 +118,13 @@ function Runner({ attempt, state }: { attempt: ChallengeAttempt; state: AppState
   const title =
     attempt.kind === "daily" ? "Daily challenge" : attempt.kind === "review" ? "Mistake review" : lessonTopic ? `${topicName(lessonTopic)} lesson` : "Practice";
 
+  // With code, desktop puts the code pane and the question side by side; phones stack them.
+  const split = !!question.code;
+  const right = split ? "lg:col-start-2" : undefined;
+
   return (
     // On phones the runner fills the screen so the action bar sits at the bottom, within thumb reach.
-    <div className="mx-auto flex min-h-[calc(100dvh-max(1.25rem,env(safe-area-inset-top)))] max-w-2xl flex-col gap-5 sm:min-h-0">
+    <div className={cn("mx-auto flex min-h-[calc(100dvh-max(1.25rem,env(safe-area-inset-top)))] w-full flex-col gap-5 sm:min-h-0", split ? "max-w-2xl lg:max-w-6xl" : "max-w-2xl")}>
       <div className="flex items-center gap-3">
         <Link href={attempt.kind === "daily" ? "/today" : "/practice"} className="-m-1.5 rounded-md p-1.5 text-muted hover:bg-surface-2 hover:text-ink" aria-label="Exit challenge (progress is saved)">
           <X size={20} aria-hidden="true" />
@@ -127,64 +132,79 @@ function Runner({ attempt, state }: { attempt: ChallengeAttempt; state: AppState
         <div className="flex-1">
           <BitProgress total={total} filled={answeredCount} current={index} label={`${title}: ${answeredCount} of ${total} answered`} />
         </div>
-        <span className="font-pixel text-xs text-muted" aria-hidden="true">
+        <span className="font-pixel text-base text-muted" aria-hidden="true">
           {index + 1}/{total}
         </span>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Pill tone="accent">{topicName(question.topic)}</Pill>
-        <Pill>{languageName(question.language)}</Pill>
-        <Pill>{DIFFICULTY[question.difficulty]}</Pill>
-        <span className="text-xs font-medium text-faint">{QUESTION_TYPE_LABELS[question.type]}</span>
-      </div>
-
-      <h1 ref={headingRef} tabIndex={-1} className="font-display text-xl font-semibold leading-snug tracking-tight text-ink outline-none sm:text-[1.35rem]">
-        <span className="sr-only">
-          Question {index + 1} of {total}.{" "}
-        </span>
-        {question.prompt}
-      </h1>
-
-      {question.code && <CodeBlock code={question.code} language={question.language} />}
-
-      <fieldset>
-        <legend className="sr-only">Choose an answer. Press 1 to {options.length} to select, Enter to check.</legend>
-        <div role="radiogroup" aria-label="Answers" className="flex flex-col gap-2.5">
-          {options.map((o, i) => (
-            <OptionButton
-              key={o.id}
-              index={i}
-              text={o.text}
-              code={!!question.codeOptions}
-              selected={(answer?.selectedOptionId ?? selected) === o.id}
-              state={!answer ? "idle" : o.id === question.correctOptionId ? "correct" : o.id === answer.selectedOptionId ? "wrong" : "dim"}
-              disabled={!!answer}
-              onSelect={() => setSelected(o.id)}
-            />
-          ))}
+      <div
+        className={cn(
+          "flex flex-1 flex-col gap-5",
+          split && "lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_1fr] lg:gap-x-10 lg:gap-y-5",
+        )}
+      >
+        <div className={cn("flex flex-wrap items-center gap-2", right)}>
+          <Pill tone="accent">{topicName(question.topic)}</Pill>
+          <Pill>{languageName(question.language)}</Pill>
+          <Pill>{DIFFICULTY_LABELS[question.difficulty]}</Pill>
+          <span className="text-xs font-medium text-faint">{QUESTION_TYPE_LABELS[question.type]}</span>
         </div>
-      </fieldset>
 
-      {answer ? (
-        <div ref={feedbackRef} tabIndex={-1} role="status" className="animate-rise-in mt-auto outline-none sm:mt-0">
-          <Feedback question={question} correct={answer.correct} />
-          <div className="mt-4 flex items-center justify-between gap-3 sticky bottom-0 z-10 -mx-4 border-t border-line bg-bg/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
-            <button type="button" onClick={() => setReportOpen(true)} className="inline-flex items-center gap-1.5 text-xs font-medium text-faint hover:text-ink">
-              <Flag size={13} aria-hidden="true" /> Report a problem
-            </button>
-            <Button size="lg" onClick={next}>
-              {firstUnanswered(attempt) ? "Continue" : "See results"} <ArrowRight size={18} aria-hidden="true" />
+        <h1 ref={headingRef} tabIndex={-1} className={cn("font-display text-xl font-semibold leading-snug tracking-tight text-ink outline-none sm:text-[1.35rem]", right)}>
+          <span className="sr-only">
+            Question {index + 1} of {total}.{" "}
+          </span>
+          {question.prompt}
+        </h1>
+
+        {question.code && (
+          <CodeBlock
+            code={question.code}
+            language={question.language}
+            title={languageName(question.language)}
+            lineNumbers
+            className="lg:sticky lg:top-8 lg:col-start-1 lg:row-span-4 lg:row-start-1 lg:self-start"
+          />
+        )}
+
+        <fieldset className={right}>
+          <legend className="sr-only">Choose an answer. Press 1 to {options.length} to select, Enter to check.</legend>
+          <div role="radiogroup" aria-label="Answers" className="flex flex-col gap-2.5">
+            {options.map((o, i) => (
+              <OptionButton
+                key={o.id}
+                index={i}
+                text={o.text}
+                code={!!question.codeOptions}
+                selected={(answer?.selectedOptionId ?? selected) === o.id}
+                state={!answer ? "idle" : o.id === question.correctOptionId ? "correct" : o.id === answer.selectedOptionId ? "wrong" : "dim"}
+                disabled={!!answer}
+                onSelect={() => setSelected(o.id)}
+              />
+            ))}
+          </div>
+        </fieldset>
+
+        {answer ? (
+          <div ref={feedbackRef} tabIndex={-1} role="status" className={cn("animate-rise-in mt-auto outline-none sm:mt-0", right)}>
+            <Feedback question={question} correct={answer.correct} />
+            <div className="sticky bottom-0 z-10 -mx-4 mt-4 flex items-center justify-between gap-3 border-t border-line bg-bg/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+              <button type="button" onClick={() => setReportOpen(true)} className="inline-flex items-center gap-1.5 text-xs font-medium text-faint hover:text-ink">
+                <Flag size={13} aria-hidden="true" /> Report a problem
+              </button>
+              <Button size="lg" onClick={next}>
+                {firstUnanswered(attempt) ? "Continue" : "See results"} <ArrowRight size={18} aria-hidden="true" />
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className={cn("sticky bottom-0 z-10 -mx-4 mt-auto flex justify-end self-stretch border-t border-line bg-bg/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:mt-0 sm:self-auto sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none", right, split && "lg:self-start")}>
+            <Button size="lg" onClick={submit} disabled={!selected} className="w-full sm:w-auto">
+              Check answer
             </Button>
           </div>
-        </div>
-      ) : (
-        <div className="mt-auto flex justify-end sm:mt-0 sticky bottom-0 z-10 -mx-4 border-t border-line bg-bg/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
-          <Button size="lg" onClick={submit} disabled={!selected} className="w-full sm:w-auto">
-            Check answer
-          </Button>
-        </div>
-      )}
+        )}
+      </div>
 
       <ReportDialog open={reportOpen} onClose={() => setReportOpen(false)} questionId={question.id} />
     </div>
@@ -227,7 +247,7 @@ function OptionButton({
       <span
         className={cn(
           "mt-px grid size-6 shrink-0 place-items-center rounded-[5px] border text-xs font-bold",
-          state === "correct" ? "border-success bg-success text-accent-ink" : state === "wrong" ? "border-danger bg-danger text-white" : selected ? "border-accent bg-accent-fill text-accent-ink" : "border-line-strong text-muted",
+          state === "correct" ? "border-success bg-accent-fill text-accent-ink" : state === "wrong" ? "border-danger bg-danger text-white" : selected ? "border-accent bg-accent-fill text-accent-ink" : "border-line-strong text-muted",
         )}
         aria-hidden="true"
       >
@@ -265,9 +285,7 @@ function Summary({ attempt, state }: { attempt: ChallengeAttempt; state: AppStat
   const lessonLanguage = lessonTopic ? TOPIC_BY_ID.get(lessonTopic)?.language : undefined;
   const skill =
     lessonTopic && lessonLanguage
-      ? learningPath(TOPICS_BY_LANGUAGE[lessonLanguage], QUESTIONS, state.attempts)
-          .units.flatMap((u) => u.skills)
-          .find((x) => x.topic.id === lessonTopic)
+      ? skillMapFor(lessonLanguage, state.attempts).nodes.find((n) => n.id === lessonTopic)
       : undefined;
 
   const clock = useToday(state);
@@ -276,6 +294,7 @@ function Summary({ attempt, state }: { attempt: ChallengeAttempt; state: AppStat
 
   return (
     <div className="mx-auto flex max-w-xl flex-col items-center gap-6 pt-4 text-center">
+      <Bit mood={correct === total ? "cheer" : "happy"} size={72} />
       <div className="flex gap-1.5" aria-hidden="true">
         {attempt.questionIds.map((qid, i) => {
           const a = attempt.answers.find((x) => x.questionId === qid);
@@ -289,7 +308,7 @@ function Summary({ attempt, state }: { attempt: ChallengeAttempt; state: AppStat
         })}
       </div>
       <div>
-        <p className="font-pixel text-xs uppercase tracking-wider text-accent">{isDaily ? "Daily challenge complete" : lessonTopic ? "Lesson complete" : "Session complete"}</p>
+        <p className="text-sm font-semibold text-accent">{isDaily ? "Daily challenge complete" : lessonTopic ? "Lesson complete" : "Session complete"}</p>
         <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink">
           {correct} of {total} correct
         </h1>
@@ -310,10 +329,15 @@ function Summary({ attempt, state }: { attempt: ChallengeAttempt; state: AppStat
       {skill && (
         <Card className="w-full text-left">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display text-sm font-semibold text-ink">{skill.topic.name}</h2>
-            <span className="text-sm font-semibold text-accent">{skill.status === "mastered" ? "Mastered" : `${skill.mastered}/${skill.total} mastered`}</span>
+            <h2 className="font-display text-sm font-semibold text-ink">{skill.name}</h2>
+            <span className="flex items-center gap-1.5 text-sm font-semibold text-accent">
+              <BitMarker standing={skill.standing} />
+              {STANDING_LABEL[skill.standing]}
+            </span>
           </div>
-          <BitProgress total={skill.total} filled={skill.mastered} label={`${skill.topic.name}: ${skill.mastered} of ${skill.total} questions mastered`} />
+          <p className="mt-1 text-sm text-muted">
+            {skill.correct} of {skill.answered} answers correct across {skill.questionsSeen} of {skill.questionCount} questions.
+          </p>
         </Card>
       )}
 
@@ -344,14 +368,14 @@ function Summary({ attempt, state }: { attempt: ChallengeAttempt; state: AppStat
             <ButtonLink href="/practice" size="lg" variant="secondary">
               Back to path
             </ButtonLink>
-            {skill.status !== "mastered" && (
-              <Button size="lg" onClick={() => review({ kind: "lesson", topic: skill.topic.id })}>
+            {skill.standing !== "strong" && (
+              <Button size="lg" onClick={() => review({ kind: "lesson", topic: skill.id })}>
                 Keep going <ArrowRight size={18} aria-hidden="true" />
               </Button>
             )}
           </>
         ) : null}
-        {(!skill || skill.status === "mastered") && (
+        {(!skill || skill.standing === "strong") && (
           <ButtonLink href="/today" size="lg">
             Back to Today <ArrowRight size={18} aria-hidden="true" />
           </ButtonLink>

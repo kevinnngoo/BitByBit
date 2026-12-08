@@ -9,16 +9,45 @@ import { buildCalendar, describeDay, type CalendarDay } from "./calendar-data";
 const INTENSITY_BG = ["var(--bit-0)", "var(--bit-1)", "var(--bit-2)", "var(--bit-3)", "var(--bit-4)"];
 const WEEKDAY_LABELS = ["S", "M", "T", "W", "T", "F", "S"];
 
+/**
+ * The signature moment (DESIGN.md): when a day goes from empty to done, or
+ * from minimum to full, while the calendar is on screen, its square fills
+ * from the bottom-left corner in four steps. Never on first render, so
+ * opening a page doesn't replay history. Reduced motion shows it filled.
+ */
+function useFillMoment(day: CalendarDay): number {
+  const level = day.future ? 0 : day.intensity === 0 ? 0 : day.hasFull ? 2 : 1;
+  const [prev, setPrev] = useState(level);
+  const [plays, setPlays] = useState(0);
+  if (level !== prev) {
+    setPrev(level);
+    // Rising plays the fill; undoing drops back to the plain square.
+    setPlays((n) => (level > prev ? n + 1 : 0));
+  }
+  return plays;
+}
+
 function Cell({ day, size }: { day: CalendarDay; size: number }) {
+  const plays = useFillMoment(day);
   if (day.future) return <span className="block rounded-[3px]" style={{ width: size, height: size }} />;
   const fill = INTENSITY_BG[day.intensity];
   const partial = day.intensity > 0 && !day.hasFull;
   return (
     <span
       className={cn("relative block overflow-hidden rounded-[3px]", day.missed.length > 0 && day.intensity === 0 && "ring-1 ring-inset ring-[var(--bit-missed)]")}
-      style={{ width: size, height: size, background: partial ? "var(--bit-0)" : fill }}
+      style={{ width: size, height: size, background: partial || plays > 0 ? "var(--bit-0)" : fill }}
     >
-      {partial && <span className="absolute inset-x-0 bottom-0 block" style={{ height: "55%", background: fill }} />}
+      {plays > 0 ? (
+        // Keyed by play count so a second completion restarts the fill.
+        <span
+          key={plays}
+          data-fill-moment=""
+          className="animate-bit-fill absolute inset-x-0 bottom-0 block"
+          style={{ height: partial ? "55%" : "100%", background: fill }}
+        />
+      ) : (
+        partial && <span className="absolute inset-x-0 bottom-0 block" style={{ height: "55%", background: fill }} />
+      )}
     </span>
   );
 }

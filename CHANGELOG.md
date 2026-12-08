@@ -7,7 +7,7 @@
 - New topics covered include float precision, `or` defaults, `zip`, `@property`, `try`/`else`, hoisting,
   `slice` vs `splice`, `Promise.race`, `this` in arrow functions, `BETWEEN`, `DISTINCT`, NULL ordering,
   `COUNT` after `LEFT JOIN`, accidental cross joins, `RETURNING`, wildcard generics and `ArrayDeque` stacks.
-- HANDOFF rewritten for the multi-language app.
+- HANDOFF updated with the new question counts, verification numbers and Supabase advisor notes.
 - Code snippets wider than the screen now fade at the hidden edge, so it's clear you can scroll to see the
   rest of the line (81 of 200 questions have a line too wide for a 390px phone). Screen readers hear the same hint.
 

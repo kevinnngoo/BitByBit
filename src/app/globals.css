@@ -3,31 +3,32 @@
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 /*
- * BitByBit design tokens.
- * Warm paper neutrals + a single teal "bit" accent. Every color used in
- * components comes from these variables, so light/dark is a token swap.
+ * BitByBit design tokens (see DESIGN.md).
+ * Studio frame: graphite and paper with the teal "bit" accent, amber for XP
+ * and signal blue for focus. Every color used in components comes from these
+ * variables, so light/dark is a token swap.
  */
 
 :root {
   color-scheme: light;
-  --bg: #f5f4ef;
+  --bg: #f4f5f7;
   --surface: #ffffff;
-  --surface-2: #eeece5;
-  --surface-3: #e5e2d9;
-  --border: #dfdbd0;
-  --border-strong: #c9c4b6;
-  --text: #191c1b;
-  --text-muted: #5b605d;
-  --text-faint: #777c78;
+  --surface-2: #eef0f3;
+  --surface-3: #e4e7ec;
+  --border: #e2e4e9;
+  --border-strong: #d5d8de;
+  --text: #17191e;
+  --text-muted: #4a505b;
+  --text-faint: #5a606b;
 
   --accent: #0c7a5e;          /* text-safe on surface (5.6:1) */
   --accent-strong: #0a5f49;
   --accent-fill: #14a37e;     /* fills, bits */
   --accent-soft: #dcf2e9;
-  --accent-ink: #ffffff;      /* text on accent fill */
+  --accent-ink: #062018;      /* text on accent fill (6.1:1) */
 
-  --xp: #a65f00;
-  --xp-soft: #fbecd3;
+  --xp: #9a5d00;
+  --xp-soft: #fbebd0;
   --success: #0c7a5e;
   --success-soft: #dcf2e9;
   --danger: #b4322b;
@@ -36,15 +37,15 @@
   --warning-soft: #fcefd6;
 
   /* Bit Calendar scale: empty → strongest */
-  --bit-0: #e6e3da;
+  --bit-0: #e4e7ec;
   --bit-1: #a8dcc8;
   --bit-2: #5cc29e;
   --bit-3: #1d9e78;
   --bit-4: #0b6b53;
-  --bit-missed: #c9c4b6;
+  --bit-missed: #d5d8de;
 
   /* Code */
-  --code-bg: #1c2120;
+  --code-bg: #17191e;
   --code-text: #e6ebe8;
   --code-keyword: #7fd8b6;
   --code-string: #f2c879;
@@ -53,7 +54,15 @@
   --code-type: #9cc7ff;
   --code-annotation: #d6a6ff;
 
-  --focus: #0c7a5e;
+  --focus: #3d63dd;
+  --xp-fill: #c77d10;
+  --signal: #3d63dd;
+  --signal-soft: #e3e8fb;
+  --panel: #17191e;
+  --panel-2: #262a31;
+  --panel-text: #f4f5f7;
+  --panel-muted: #a6acb6;
+  --panel-accent: #7fd8b6;
   --shadow-sm: 0 1px 2px rgb(25 28 27 / 0.06);
   --shadow-md: 0 4px 16px -6px rgb(25 28 27 / 0.14);
 
@@ -74,15 +83,15 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0e1110;
-  --surface: #161a19;
-  --surface-2: #1d2220;
-  --surface-3: #252b29;
-  --border: #29302d;
-  --border-strong: #3a423f;
-  --text: #e9edeb;
-  --text-muted: #a1aaa6;
-  --text-faint: #7f8884;
+  --bg: #14161a;
+  --surface: #1b1e23;
+  --surface-2: #22262c;
+  --surface-3: #2a2f36;
+  --border: #2c3138;
+  --border-strong: #3a4048;
+  --text: #e8eaed;
+  --text-muted: #a9afb8;
+  --text-faint: #8c929b;
   --accent: #4fdcaa;
   --accent-strong: #7ae8c1;
   --accent-fill: #2cc792;
@@ -96,14 +105,22 @@
   --danger-soft: #3a1816;
   --warning: #f5b54a;
   --warning-soft: #33270f;
-  --bit-0: #1f2523;
+  --bit-0: #262a30;
   --bit-1: #1c4a3b;
   --bit-2: #1f7a5c;
   --bit-3: #2cb385;
   --bit-4: #6eeabb;
-  --bit-missed: #3a423f;
-  --code-bg: #0a0d0c;
-  --focus: #4fdcaa;
+  --bit-missed: #3a4048;
+  --code-bg: #0e1013;
+  --focus: #8da6f5;
+  --xp-fill: #d9952a;
+  --signal: #8da6f5;
+  --signal-soft: #1c2440;
+  --panel: #0e1013;
+  --panel-2: #1f232a;
+  --panel-text: #f4f5f7;
+  --panel-muted: #a6acb6;
+  --panel-accent: #7fd8b6;
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
   --shadow-md: 0 6px 20px -8px rgb(0 0 0 / 0.6);
 
@@ -140,11 +157,19 @@
   --color-warning-soft: var(--warning-soft);
   --color-code-bg: var(--code-bg);
   --color-code-text: var(--code-text);
+  --color-xp-fill: var(--xp-fill);
+  --color-signal: var(--signal);
+  --color-signal-soft: var(--signal-soft);
+  --color-panel: var(--panel);
+  --color-panel-2: var(--panel-2);
+  --color-panel-text: var(--panel-text);
+  --color-panel-muted: var(--panel-muted);
+  --color-panel-accent: var(--panel-accent);
 
-  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Bricolage Grotesque Variable", "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-pixel: "Silkscreen", ui-monospace, monospace;
+  --font-sans: "IBM Plex Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "IBM Plex Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-pixel: "Pixelify Sans Variable", ui-monospace, monospace;
 
   --radius-bit: 3px;
   --radius-sm: 6px;
@@ -164,7 +189,6 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
-  font-feature-settings: "ss01";
   -webkit-font-smoothing: antialiased;
 }
 
@@ -176,7 +200,6 @@ body {
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
-  border-radius: 4px;
 }
 
 /* Bits: the signature square. */
@@ -213,6 +236,12 @@ body {
   to { transform: none; opacity: 1; }
 }
 .animate-bit-pop { animation: bit-pop var(--dur-slow) var(--ease-out) both; }
+/* Bit Calendar fill: from the bottom-left corner in four steps, about 480ms (DESIGN.md, Motion). */
+@keyframes bit-fill {
+  from { clip-path: inset(100% 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.animate-bit-fill { animation: bit-fill 480ms steps(4, jump-end) both; }
 .animate-rise-in { animation: rise-in var(--dur-base) var(--ease-out) both; }
 
 @media (prefers-reduced-motion: reduce) {

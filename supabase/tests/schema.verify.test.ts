@@ -95,6 +95,17 @@ describe("feedback", () => {
     for (let i = 0; i < 19; i++) await as("authenticated", ALICE, "insert into public.feedback (kind, message) values ('bug', 'x')");
     await expect(as("authenticated", ALICE, "insert into public.feedback (kind, message) values ('bug', 'x')")).rejects.toThrow(/rate limit/);
   });
+
+  it("keeps feedback insert-only and the rate-limit trigger off the API", async () => {
+    await expect(as("authenticated", ALICE, "update public.feedback set message = 'edited'")).rejects.toThrow(/permission denied/);
+    await expect(as("authenticated", ALICE, "delete from public.feedback")).rejects.toThrow(/permission denied/);
+    const [priv] = await as<{ anon: boolean; authed: boolean }>(
+      "authenticated",
+      ALICE,
+      "select has_function_privilege('anon', 'public.feedback_rate_limit()', 'execute') as anon, has_function_privilege('authenticated', 'public.feedback_rate_limit()', 'execute') as authed",
+    );
+    expect(priv).toEqual({ anon: false, authed: false });
+  });
 });
 
 describe("entitlements", () => {
@@ -122,5 +133,34 @@ describe("account deletion", () => {
     const states = await db.query<{ user_id: string }>("select user_id from public.user_state");
     expect(states.rows.map((r) => r.user_id)).toEqual([ALICE]);
     await expect(as("anon", null, "select public.delete_my_account()")).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe("beta telemetry", () => {
+  const today = () => new Date().toISOString().slice(0, 10);
+
+  it("counts known events per day for guests and users, and nobody can read them through the API", async () => {
+    await as("anon", null, "select public.record_metric('active_day', $1::date)", [today()]);
+    await as("authenticated", ALICE, "select public.record_metric('active_day', $1::date)", [today()]);
+    // Dates far from today are ignored rather than stored.
+    await as("anon", null, "select public.record_metric('active_day', '2001-01-01')");
+    await expect(as("anon", null, "select public.record_metric('made_up', $1::date)", [today()])).rejects.toThrow(/check constraint/);
+
+    const rows = await db.query<{ day: string; event: string; count: number }>("select day::text, event, count from public.metric_daily");
+    expect(rows.rows).toEqual([{ day: today(), event: "active_day", count: 2 }]);
+
+    await expect(as("anon", null, "select * from public.metric_daily")).rejects.toThrow(/permission denied/);
+    await expect(as("authenticated", ALICE, "select * from public.metric_daily")).rejects.toThrow(/permission denied/);
+    await expect(as("authenticated", ALICE, "update public.metric_daily set count = 0")).rejects.toThrow(/permission denied/);
+  });
+
+  it("de-duplicates error reports, truncates them, and keeps them unreadable", async () => {
+    const call = "select public.report_client_error($1, $2, $3, $4, $5)";
+    await as("anon", null, call, ["abc", "x".repeat(500), "/a.js:1:1", "/today", "dev"]);
+    await as("authenticated", BOB, call, ["abc", "x", "/a.js:1:1", "/today", "dev"]);
+    const rows = await db.query<{ count: number; len: number }>("select count, char_length(message) as len from public.client_errors");
+    expect(rows.rows).toEqual([{ count: 2, len: 300 }]);
+    await expect(as("anon", null, "select * from public.client_errors")).rejects.toThrow(/permission denied/);
+    await expect(as("authenticated", BOB, "delete from public.client_errors")).rejects.toThrow(/permission denied/);
   });
 });

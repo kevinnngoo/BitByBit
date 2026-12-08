@@ -2,13 +2,13 @@ import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 export function Card({ className, ...props }: ComponentProps<"section">) {
-  return <section className={cn("rounded-[var(--radius-lg)] border border-line bg-surface p-5 shadow-sm", className)} {...props} />;
+  return <section className={cn("rounded-[var(--radius-md)] border border-line bg-surface p-5", className)} {...props} />;
 }
 
 export function SectionTitle({ children, action, id }: { children: ReactNode; action?: ReactNode; id?: string }) {
   return (
     <div className="mb-3 flex items-center justify-between gap-3">
-      <h2 id={id} className="font-display text-[0.95rem] font-semibold tracking-tight text-ink">
+      <h2 id={id} className="text-[0.9375rem] font-semibold text-ink">
         {children}
       </h2>
       {action}
@@ -24,7 +24,7 @@ export function Pill({ children, tone = "neutral", className }: { children: Reac
     warning: "bg-warning-soft text-warning",
   };
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold", tones[tone], className)}>
+    <span className={cn("inline-flex items-center gap-1 rounded-[4px] px-2 py-0.5 text-[0.8125rem] font-medium", tones[tone], className)}>
       {children}
     </span>
   );
@@ -61,8 +61,8 @@ export function Field({ label, hint, children, htmlFor }: { label: string; hint?
 }
 
 export const inputClass =
-  "h-10 w-full rounded-lg border border-line bg-surface px-3 text-[0.95rem] text-ink placeholder:text-faint focus:border-accent focus:outline-none focus-visible:outline-2";
+  "h-10 w-full rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 text-[0.9375rem] text-ink placeholder:text-faint focus:border-signal focus:outline-none focus-visible:outline-2";
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded-lg bg-surface-2", className)} />;
+  return <div className={cn("animate-pulse rounded-[var(--radius-md)] bg-surface-2", className)} />;
 }

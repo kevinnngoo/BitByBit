@@ -1,9 +1,10 @@
 "use client";
 
 import { languageName } from "@/content/languages";
-import { ArrowRight, Clock, Code, Moon, Timer } from "lucide-react";
+import { ArrowRight, Clock, Code, Timer } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { Bit } from "@/components/brand/bit";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, Pill, SectionTitle } from "@/components/ui/primitives";
 import { attemptScore, currentQuestionIndex } from "@/domain/challenge";
@@ -47,17 +48,21 @@ function Today({ state, today, hour }: { state: AppState; today: LocalDate; hour
   const overall = combinedConsistency(active.map((h) => consistency(h, ctx)));
   const doneToday = active.filter((h) => levelOn(ctx.index, h.id, today)).length;
 
+  const streak = coding ? streakInfo(coding, ctx) : null;
+
   return (
     <div className="flex flex-col gap-6">
-      <header className="animate-rise-in">
+      <header>
         <p className="text-sm font-medium text-muted">
           {greeting(hour)}
           {state.profile.displayName ? `, ${state.profile.displayName}` : ""}.
         </p>
-        <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-ink sm:text-[1.7rem]">Become better, bit by bit.</h1>
-        {coding?.identity && <p className="mt-1.5 text-[0.95rem] text-muted">{coding.identity}</p>}
+        <h1 className="mt-1 text-2xl font-semibold tracking-[-0.01em] text-ink sm:text-[1.75rem]">Become better, bit by bit.</h1>
+        {coding?.identity && <p className="mt-1.5 text-[0.9375rem] text-muted">{coding.identity}</p>}
       </header>
 
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+      <div className="flex min-w-0 flex-col gap-6">
       <NextBit state={state} today={today} ctx={ctx} coding={coding} onLogSession={() => setSessionOpen(true)} />
 
       <section aria-labelledby="today-habits">
@@ -73,7 +78,7 @@ function Today({ state, today, hour }: { state: AppState; today: LocalDate; hour
         </SectionTitle>
         {due.length === 0 ? (
           <Card className="flex items-center gap-3 text-sm text-muted">
-            <Moon size={18} aria-hidden="true" /> Nothing is scheduled today. Rest is part of the plan.
+            <Bit mood="resting" size={40} /> Nothing is scheduled today. Rest is part of the plan.
           </Card>
         ) : (
           <ul className="flex flex-col gap-3">
@@ -110,38 +115,41 @@ function Today({ state, today, hour }: { state: AppState; today: LocalDate; hour
         )}
       </section>
 
-      <section aria-labelledby="today-calendar">
-        <SectionTitle
-          id="today-calendar"
-          action={
-            <Link href="/progress" className="inline-flex items-center gap-1 text-sm font-semibold text-accent hover:underline">
+      </div>
+
+      <aside aria-label="Your progress" className="flex flex-col gap-4">
+        <section aria-labelledby="today-calendar" className="rounded-[var(--radius-md)] border border-line bg-surface p-4">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 id="today-calendar" className="text-[0.9375rem] font-semibold text-ink">
+              Bit Calendar
+            </h2>
+            <Link href="/progress" className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline">
               Progress <ArrowRight size={14} aria-hidden="true" />
             </Link>
-          }
-        >
-          Your bits
-        </SectionTitle>
-        <Card>
-          <div className="mb-4 flex flex-wrap gap-x-8 gap-y-2 text-sm">
-            <Stat label="Last 28 days" value={overall.ratio === null ? "—" : `${Math.round(overall.ratio * 100)}%`} hint="consistency" />
+          </div>
+          <BitCalendar state={state} habits={state.habits} today={today} weekStartsOn={state.profile.weekStartsOn} weeks={12} cellSize={14} interactive={false} />
+        </section>
+        <section aria-label="Consistency" className="grid grid-cols-2 gap-4 rounded-[var(--radius-md)] border border-line bg-surface p-4">
+          <Stat label="Streak" value={streak ? String(streak.current) : "—"} hint={streak?.unit === "week" ? "weeks in a row" : "planned days in a row"} pixel />
+          <Stat label="Consistency" value={overall.ratio === null ? "—" : `${Math.round(overall.ratio * 100)}%`} hint="last 28 days" />
+          <div className="col-span-2 border-t border-line pt-3">
             <Stat label="Total bits" value={String(state.completions.length ? new Set(state.completions.map((c) => `${c.habitId}|${c.date}`)).size : 0)} hint="habit-days done" />
           </div>
-          <BitCalendar state={state} habits={state.habits} today={today} weekStartsOn={state.profile.weekStartsOn} weeks={20} cellSize={14} interactive={false} />
-        </Card>
-      </section>
+        </section>
+      </aside>
+      </div>
 
       <SessionDialog open={sessionOpen} onClose={() => setSessionOpen(false)} state={state} today={today} />
     </div>
   );
 }
 
-function Stat({ label, value, hint }: { label: string; value: string; hint: string }) {
+function Stat({ label, value, hint, pixel = false }: { label: string; value: string; hint: string; pixel?: boolean }) {
   return (
-    <div>
-      <p className="text-xs font-medium text-muted">{label}</p>
-      <p className="font-display text-xl font-bold text-ink">
-        {value} <span className="text-xs font-medium text-faint">{hint}</span>
-      </p>
+    <div className="flex flex-col">
+      <p className="text-[0.8125rem] font-medium text-muted">{label}</p>
+      <p className={pixel ? "font-pixel text-[1.75rem] leading-tight text-ink" : "text-[1.375rem] font-semibold leading-tight text-ink"}>{value}</p>
+      <p className="text-[0.8125rem] text-faint">{hint}</p>
     </div>
   );
 }
@@ -167,28 +175,28 @@ function NextBit({
   if (!attempt?.completedAt) {
     const progress = attempt ? currentQuestionIndex(attempt) : 0;
     return (
-      <Card className="relative overflow-hidden border-accent/30 bg-accent-soft/40">
+      <section aria-label="Next up" className="relative overflow-hidden rounded-[var(--radius-md)] bg-panel p-5 text-panel-text sm:p-6">
         <PixelCorner />
-        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="flex items-center gap-2">
-              <Pill tone="accent">
-                <Code size={12} aria-hidden="true" /> Daily {languageName(attempt?.language ?? state.profile.language)} challenge
-              </Pill>
-              <span className="inline-flex items-center gap-1 text-xs text-muted">
-                <Clock size={12} aria-hidden="true" /> about 4 min
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+              <span className="inline-flex items-center gap-1.5 font-medium text-panel-accent">
+                <Code size={14} aria-hidden="true" /> Daily {languageName(attempt?.language ?? state.profile.language)} challenge
+              </span>
+              <span className="inline-flex items-center gap-1 text-panel-muted">
+                <Clock size={13} aria-hidden="true" /> about 4 min
               </span>
             </div>
-            <h2 className="mt-2 font-display text-xl font-bold tracking-tight text-ink">
+            <h2 className="mt-2 text-xl font-semibold tracking-[-0.01em] text-panel-text sm:text-[1.375rem]">
               {recovering && !attempt ? "Ready to start again? One small bit is enough." : progress > 0 ? `Pick up where you left off: ${progress} of 5 done` : "Your smallest step today: 5 questions"}
             </h2>
-            <p className="mt-1 text-sm text-muted">Completes your coding minimum and earns up to {dailyChallengeXp(5)} XP.</p>
+            <p className="mt-1 text-sm text-panel-muted">Completes your coding minimum and earns up to {dailyChallengeXp(5)} XP.</p>
           </div>
-          <ButtonLink href="/challenge?daily=1" size="lg" className="shrink-0">
+          <ButtonLink href="/challenge?daily=1" variant="accent" size="lg" className="shrink-0">
             {progress > 0 ? "Resume" : "Start challenge"} <ArrowRight size={18} aria-hidden="true" />
           </ButtonLink>
         </div>
-      </Card>
+      </section>
     );
   }
 
@@ -200,7 +208,7 @@ function NextBit({
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <Pill tone="accent">Minimum done ✓ {score.correct}/{score.total} correct</Pill>
-            <h2 className="mt-2 font-display text-lg font-bold tracking-tight text-ink">Got more in you? Go for the full goal.</h2>
+            <h2 className="mt-2 text-lg font-semibold text-ink">Got more in you? Go for the full goal.</h2>
             <p className="mt-1 text-sm text-muted">Log {fullMinutes} minutes of coding (a project, a tutorial, interview prep) to fill today&apos;s bit.</p>
           </div>
           <div className="flex gap-2">
@@ -219,7 +227,7 @@ function NextBit({
   return (
     <Card>
       <Pill tone="accent">Today&apos;s coding is done</Pill>
-      <h2 className="mt-2 font-display text-lg font-bold tracking-tight text-ink">You showed up. That&apos;s the whole game.</h2>
+      <h2 className="mt-2 text-lg font-semibold text-ink">You showed up. That&apos;s the whole game.</h2>
       <p className="mt-1 text-sm text-muted">Daily challenge: {score.correct}/{score.total} correct. Tomorrow&apos;s set will include anything you missed.</p>
     </Card>
   );
@@ -230,7 +238,7 @@ function PixelCorner() {
     [3, 0], [2, 1], [3, 1], [1, 2], [2, 2], [3, 2], [0, 3], [1, 3], [2, 3], [3, 3],
   ];
   return (
-    <svg className="pointer-events-none absolute -right-1 -top-1 text-accent-fill opacity-25" width="64" height="64" viewBox="0 0 40 40" aria-hidden="true">
+    <svg className="pointer-events-none absolute -right-1 -top-1 text-accent-fill opacity-30" width="64" height="64" viewBox="0 0 40 40" aria-hidden="true">
       {cells.map(([x, y]) => (
         <rect key={`${x}${y}`} x={x * 10} y={y * 10} width="8" height="8" rx="2" fill="currentColor" />
       ))}

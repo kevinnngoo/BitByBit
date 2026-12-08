@@ -201,9 +201,23 @@ export async function sendMagicLink(email: string): Promise<{ ok: true } | { ok:
   if (!db) return { ok: false, message: "Accounts aren't available yet." };
   const { error } = await db.auth.signInWithOtp({
     email,
-    options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+    // Invite-only beta: a link only goes to accounts that already exist, unless sign-ups are opened.
+    options: { emailRedirectTo: `${window.location.origin}/auth/callback`, shouldCreateUser: SIGNUPS_OPEN },
   });
-  return error ? { ok: false, message: error.message } : { ok: true };
+  return error ? { ok: false, message: signInErrorMessage(error) } : { ok: true };
+}
+
+/** NEXT_PUBLIC_SIGNUPS_OPEN=1 lets anyone create an account. Supabase's "Allow new users to sign up" setting enforces it. */
+export const SIGNUPS_OPEN = process.env.NEXT_PUBLIC_SIGNUPS_OPEN === "1";
+
+export function signInErrorMessage(error: { message: string; code?: string; status?: number }): string {
+  if (error.code === "otp_disabled" || error.code === "signup_disabled" || /signups? not allowed/i.test(error.message)) {
+    return "Accounts are invite-only during the beta, and this email doesn't have an invite yet. You can keep using BitByBit as a guest; your progress stays on this device.";
+  }
+  if (error.code === "over_email_send_rate_limit" || error.status === 429) {
+    return "Too many sign-in emails were sent recently. Please wait a few minutes and try again.";
+  }
+  return "Couldn't send a sign-in link. Check the address and try again.";
 }
 
 /** Sign out and remove this device's copy (it stays in the account). */

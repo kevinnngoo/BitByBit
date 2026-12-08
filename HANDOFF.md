@@ -1,115 +1,109 @@
-# BitByBit: handoff
+# BitByBit: handoff to Claude Code
 
 Read this first, then `CLAUDE.md` (working rules) and `docs/` (vision, roadmap, backlog, architecture).
-The original brief is in `docs/ORIGINAL_BRIEF.md`. Latest changes are in `CHANGELOG.md`.
+The full original brief is in `docs/ORIGINAL_BRIEF.md`.
 
 ## What BitByBit is
 A daily learning-habit app for developers: **"Become a better developer, five minutes at a time."**
-Pick a language (Java, Python, JavaScript or SQL), answer a five-question challenge each day, follow a
-Duolingo-style learning path of short lessons, and track the habit with flexible minimum/full goals,
-streaks that follow your schedule, and a pixel Bit Calendar. It installs on phones as an app (PWA).
-Niche-first launch for CS students and junior developers; freemium with an optional Pro plan.
-The long-term vision is a broader Atomic Habits–style growth platform.
+A five-question challenge each day in Java, Python, JavaScript or SQL, a learning path of short lessons, flexible
+minimum and full goals, streaks that follow your schedule, and a pixel Bit Calendar. Installs on phones as an app. It's a niche-first launch for CS students and junior developers, and a
+bootstrapped consumer product (freemium later). The long-term vision is a broader Atomic Habits–style
+growth platform.
 
 ## Current state
 Everything below is implemented **and verified**. The app runs with no backend (guest mode, data in
-localStorage). Accounts, cloud sync and payments are fully coded but **switched off until their env vars
-are set**. While payments are off, everyone gets Pro features for free ("early access").
+localStorage). Accounts and cloud sync are fully coded but **switched off until Supabase env vars are set**.
 
 | Area | What exists |
 | --- | --- |
-| Languages | Java, Python, JavaScript, SQL (`src/content/languages.ts`; skills per language in `src/content/*-topics.ts`, combined in `topics.ts`). The active language is `profile.language`; the daily challenge, path, practice and review all use it. Progress in every language is kept. |
-| Question banks | **288 original questions**: Java 127 (23 skills), Python 60 (10), JavaScript 54 (9), SQL 48 (8). Every skill has at least 5 questions, a full lesson (enforced by `src/content/bank.test.ts`). Files: `java-questions{,-2,-3}.ts`, `{python,js,sql}-questions{,-2}.ts`. |
-| Question checks | Every code question is run for real by `npm run verify:questions`: Java on a JDK, Python on CPython, JavaScript on Node, SQL on PostgreSQL (PGlite). Authoring helpers generate the shown snippet from the verified program: `predict()`/`choice()` (Java, `java-helpers.ts`), `predictPy`, `predictJs`, `predictSql`, `choiceIn` (`helpers.ts`). Options are shuffled per attempt (`optionOrder`), so stored order doesn't matter. |
-| Onboarding | Language, goal, level or topics, daily time, frequency, identity, optional Workout/Reading habits. Ends by launching the first challenge. |
-| Daily challenge | 5 questions per local date in the active language (`daily:<language>:YYYY-MM-DD`), deterministic selection, one recent mistake resurfaced, write-once answers, resume after refresh, keyboard 1–4/Enter, explanations, question reports. One rewarded daily per date, whatever the language (XP dedupes by date). |
-| Learning path | Practice shows units and skills in curriculum order per language. One-skill lessons (`startPractice({kind:"lesson"})`, ids `practice:lesson:<topic>:…`). Mastery = the latest answer to every question in the skill is correct; derived in `src/domain/path.ts`. Nothing is locked. |
-| Practice | Language picker, "Custom mix" topic practice, mistake review, topic standings (evidence-based), history. |
+| Onboarding | Goal, Java level or topics, daily time, frequency, identity, optional Workout/Reading habits. Ends by launching the first challenge. |
+| Daily challenge | 5 questions per local date (`daily:java:YYYY-MM-DD`), deterministic selection, one recent mistake resurfaced, write-once answers, resume after refresh, keyboard 1–4/Enter, explanations, question reports. |
+| Question banks | **288 original questions**: Java 127 (23 skills), Python 60 (10), JavaScript 54 (9), SQL 48 (8). Every skill has at least 5, a full lesson (enforced in `src/content/bank.test.ts`). Every code question runs for real in `npm run verify:questions` (JDK, CPython, Node, PGlite). Helpers: `predict()`/`choice()` (Java), `predictPy`/`predictJs`/`predictSql`/`choiceIn`. Options are shuffled per attempt, so stored order doesn't matter. |
 | Habit engine | Min/full goals; daily, specific-weekday and N×/week schedules with history (edits apply from today); manual logging with undo; 7-day backfill; archive and delete. |
-| Coding sessions & focus | Log outside work (minutes add up to the full goal). `/focus` timer is timestamp-based (survives refresh and sleep) and logs a session. |
-| Progress | Bit Calendar (shape-coded min/full/missed, keyboard navigation, day detail), schedule-aware streaks, 28-day consistency, this week vs. last week, achievements, XP and levels, Insights (Pro: accuracy by language, weakest topics). All derived, never stored. |
-| Plans / billing | Rules in `src/domain/plan.ts`. Free: daily habit, 1 language (switch once per 7 days), 3 practice sessions/day. Pro ($4.99/mo or $39.99/yr): all languages, unlimited practice, insights. Client: `src/sync/plan.ts`. Server: `src/server/billing.ts` + `src/app/api/billing/{checkout,portal,webhook}/route.server.ts` (Stripe; excluded from the static export). `entitlements` table with RLS, written only by the webhook. `/pricing` page, Plan card on Profile. Account deletion is refused while a subscription is still billing. **Test mode only.** |
+| Coding sessions | Log outside work; minutes on a day add up, and reaching the full-goal minutes upgrades to full. |
+| Focus timer | `/focus`: start/pause/resume/cancel/finish, timestamp-based (survives refresh and sleep), logs a session on the start date. |
+| Progress | Bit Calendar (shape-coded min/full/missed, arrow-key navigation, day detail), schedule-aware streaks, 28-day consistency, this week vs. last week, 10 achievements, XP and levels. All derived, never stored. |
+| Languages | Java, Python, JavaScript, SQL (`src/content/languages.ts`, topics per language in `src/content/topics.ts`, banks in `*-questions.ts`). Active language in `profile.language`; daily challenge, path, practice and review use it. One rewarded daily per date. Verified by `src/content/other-languages.verify.test.ts`. |
+| Pro / billing | `src/domain/plan.ts` (rules), `src/sync/plan.ts` (client entitlement + checkout/portal calls), `src/server/billing.ts` + `src/app/api/billing/*/route.server.ts` (Stripe), `supabase/migrations/20261204000000_entitlements.sql`. Pricing at `/pricing`, Plan card on Profile, Insights on Progress. Inert until env vars are set (README "Enabling payments"); until then Pro is free for everyone. |
+| Learning path | Practice shows 4 units / 23 skills in curriculum order. One-topic lessons (`startPractice({kind:"lesson"})`, ids `practice:lesson:<topic>:…`). Progress uses the same four standings as the skill map (`topicPerformance` via `skillMapFor`); the path is the map read in curriculum order (`src/domain/path.ts`) and its "Next" is the map's suggestion. Nothing is locked. |
+| Mobile / PWA | `public/manifest.webmanifest`, icons in `public/icons` + `src/app/apple-icon.png` (regenerate with `node scripts/generate-icons.mjs`), `public/sw.js` (network-first pages, cache-first hashed assets, never cross-origin), registered in production only. Install hint on Profile. Pinned answer bar on phones. |
+| Practice | Tabs for the path, study plans (one per curriculum group) and the question library (search; topic, difficulty, type and status filters; "Try" one question or practise five from the list, via `startPractice({kind:"pick"})`). Mistake review and history. Logic in `src/domain/library.ts`. |
+| Design system | `DESIGN.md` is the source of truth (hybrid direction: Studio frame, Pixel heart, RPG map). Skill map at `/map`, focus-mode lesson screen with a side-by-side code pane on desktop, the Bit companion (`src/components/brand/bit.tsx`) and the four-step Bit Calendar fill moment. |
 | Accounts & sync | Supabase magic link, guest→account merge, conflict-safe background sync, pull on focus, sign out (clears device), delete account, feedback form, question reports to the cloud. |
-| Database | `supabase/migrations/`: `user_state` (RLS, writes only via `save_state()` with optimistic concurrency), rate-limited `feedback`, `entitlements`, `delete_my_account()`. Tested with PGlite. |
-| Mobile / PWA | `public/manifest.webmanifest`, icons (`node scripts/generate-icons.mjs`), `public/sw.js` (network-first pages, cache-first hashed assets, never cross-origin; production only). Install card on Profile. Bottom nav, safe-area padding, pinned answer bar, and a fade on code that's wider than the screen. |
-| Pages | Landing (no invented claims), `/pricing`, `/privacy` and `/terms` (drafts with placeholders), light/dark, responsive with bottom nav on mobile and sidebar on desktop. |
+| Database | `supabase/migrations/20261127000000_init.sql`: `user_state` (RLS, writes only via `save_state()` with optimistic concurrency), rate-limited `feedback`, `delete_my_account()`. |
+| Pages | Landing (no invented claims), `/privacy` and `/terms` (drafts with placeholders), light/dark, responsive with bottom nav on mobile and sidebar on desktop. |
 | Tooling | Vitest, Playwright (desktop + mobile), GitHub Actions CI, static export (`build:static`) + `scripts/prepare-preview.mjs`. |
 
-### Verification (December 2026)
-- `npm run check`: typecheck, lint, 99 unit tests, production build. All pass.
-- `npm run verify:questions`: 312 checks, all passing: 141 Java (JDK), 162 Python/JavaScript/SQL
-  (CPython, Node, PGlite) and 9 PGlite tests of the migrations and RLS.
-- `npm run build && npm run test:e2e`: 24 Playwright tests (desktop + mobile): core journey, persistence,
-  no double XP, sessions, timer, achievements, legal pages, learning path, PWA files, languages and Pro gating.
-- Exploratory pass with the Playwright MCP at 390px and desktop, light and dark: no console errors.
+### Verification (after merging the question banks, Dec 8 2026)
+- `npm run check`: typecheck, lint, 154 unit tests, production build. All pass.
+- `npm run verify:questions`: 315 checks (JDK, Python, Node, PGlite SQL/RLS). All pass. On Windows the
+  Python checks use `python` (override with `PYTHON`).
+- `npm run test:e2e`: 28 Playwright tests on desktop and mobile projects. All pass.
+- Supabase advisors (Dec 8): no errors. The SECURITY DEFINER warnings are intentional (`save_state`, `delete_my_account`,
+  and the two input-checked telemetry functions); `metric_daily`/`client_errors` have RLS with no policies on purpose,
+  so nobody can read them through the API.
+- Audit of the production build (axe WCAG 2.1 A/AA + best practice, light and dark, 375 and 1440 px; overflow
+  at 320–1440 px; console errors; PWA manifest, icons and service worker; offline reloads of every app route
+  and answering offline): no findings after the fixes in `d0f39d5`. Accounts, sync and Stripe can only be
+  exercised end to end once Supabase and Stripe test keys exist.
+- `npm audit --omit=dev`: 0 vulnerabilities.
 
 ## Getting it running locally
 ```bash
+unzip bitbybit.zip && cd bitbybit
 npm install                      # Node 22+
 npm run dev                      # http://localhost:3000
 npm run check                    # before every commit
 npx playwright install chromium  # once, then: npm run build && npm run test:e2e
-                                 # (PW_CHANNEL=chrome uses installed Chrome; PW_EXECUTABLE_PATH points at any Chromium)
-npm run verify:questions         # needs a JDK (17+) and python3 on PATH; Node and PGlite come with the repo
+                                 # (or PW_CHANNEL=chrome to use installed Chrome)
+npm run verify:questions         # needs a JDK (17+) on PATH; also runs PGlite SQL tests
 ```
-Env vars are documented in `.env.example`. Copy it to `.env.local`; never commit real keys.
+Push to your own GitHub: `git remote add origin <url> && git push -u origin main`.
 
-## What needs the owner (not code)
-1. **Supabase project** (free tier). Apply `supabase/migrations`, set Auth Site URL plus the redirect
-   `https://<domain>/auth/callback` (and the localhost one), enable email magic links, and add custom SMTP before
-   real users. Then set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `.env.local` / Vercel.
-2. **Vercel project + domain**, then approve the first deploy.
-3. **Legal pages.** Fill the placeholders in `/privacy` and `/terms` ([owner name], [contact email], [jurisdiction],
-   refund policy) and get a legal review, since the app takes payments.
-4. **Stripe (test mode)**: README "Enabling payments" (products, prices, webhook, env vars, `NEXT_PUBLIC_BILLING_ENABLED=1`).
-   Going live with real charges is the owner's call, after legal review.
-5. **Name check**: domain and trademark for "BitByBit" before committing to the brand.
-6. **Merge**: all of this work is on branch `ccr-f7b7be8a-8cccjg`; nothing is merged to `main` yet.
-7. Optional: `NEXT_PUBLIC_SUPPORT_EMAIL` lets signed-out users send feedback by email.
+## What needs YOU (not code)
+Controlled beta status and the full owner checklist: **`docs/BETA.md`**. Shareable tester checklist: `docs/BETA_TESTERS.md`.
+- Live: https://bitbybit-fawn.vercel.app (Vercel `bitbybit`, Hobby). Supabase `osyxikcnefwqnekfcigm` has all migrations
+  including `beta_telemetry` (applied via the connector; the CLI needs `supabase migration repair` before `db push`).
+1. Supabase Auth: Site URL + redirect URLs, turn off "Allow new users to sign up", custom SMTP (Resend needs a domain).
+2. Fill placeholders in `/privacy` and `/terms` ([owner name], [contact email], [jurisdiction], refund policy) and get a legal review.
+3. Stripe stays in test mode and unset on Vercel. Going live is your call, after legal review and moving off Vercel Hobby.
+4. Check the name, domain and trademark for "BitByBit" before committing to the brand.
 
-## Suggested next steps (in order)
-1. After Supabase exists: test sign-in, sync across two browsers, account deletion and Stripe test checkout
-   end to end. Add a Playwright test against a local Supabase (`supabase start`) if Docker is available.
-2. Deploy a private beta to Vercel (needs the owner's approval).
-3. Privacy-conscious analytics for activation and D1/D7/D30 retention, disclosed on `/privacy`.
-4. Tombstones in sync so deletions can't reappear after concurrent edits (`src/sync/merge.ts`).
-5. Keep growing the banks: Java → 200, other languages → 80+, and a difficulty preference. Every code question
-   needs checks; bump `version` when an answer changes.
-6. Opt-in reminders through the PWA (never guilt-based). Bump `VERSION` in `public/sw.js` if caching changes.
-7. Server-side check of the free practice limit before real revenue (today it's enforced in the browser).
+## Suggested next steps for Claude Code (in order)
+1. Once Supabase Auth is configured: test sign-in, invites, sync across two devices, and account deletion on production.
+   Add a Playwright test against a local Supabase (`supabase start`) if Docker is available.
+2. Watch `supabase/queries/beta-metrics.sql` (activation, D1/week-2 returns, errors, feedback) during the beta.
+3. Add tombstones in sync so deletions can't reappear after concurrent edits (`src/sync/merge.ts`).
+4. Keep growing the banks: Java → 200, other languages → 80+ (every code question needs checks; bump `version` when an answer changes).
+5. Add opt-in reminders (never guilt-based) and a difficulty preference. Bump `VERSION` in `public/sw.js` if caching changes.
+6. Monetization only after retention is proven, and never live without approval.
 
 ## Key decisions (and why)
 - **Pure domain layer** (`src/domain/`): every rule is `(state, ctx) => state` with explicit `today`/`now`, so it's testable and portable to a server.
-- **Derived stats.** XP, streaks, consistency, mastery and achievements are computed from records, so rewards can't be duplicated or drift.
+- **Derived stats.** XP, streaks, consistency and achievements are computed from records, so rewards can't be duplicated or drift.
 - **Completions by source** (manual / challenge / session), unique per habit-day-source. The effective level is the max.
 - **LocalDate strings** for habit days (user's timezone via `Intl`, UTC math for arithmetic). This avoids DST bugs.
-- **One daily reward per date** across languages, so switching language can't farm XP.
-- **Early access**: with billing off, Pro is free for everyone, so beta users never hit a paywall that can't take payment.
-- **Entitlements are server-written only** (Stripe webhook + service role); clients can only read their own row.
 - **One JSON document per user** in the cloud (simple and cheap). Move to normalized tables when server analytics or validated rewards need them.
 - **Local-first UI**: instant and offline. Sync runs in the background and is inert without env vars.
-- **Next.js 16 with Cache Components** (read `node_modules/next/dist/docs/` for new APIs). The static export turns Cache Components off; route handlers are named `route.server.ts` so it skips them.
-- **No AI calls for challenges, and no code execution in the app.** Questions are curated and verified offline.
+- **Next.js 16 with Cache Components** (read `node_modules/next/dist/docs/` for new APIs). The static export turns Cache Components off.
+- **No AI calls for challenges, and no code execution.** Questions are curated and verified offline.
 
 ## Known limitations
 - Without Supabase, data lives in one browser; clearing site data erases it (Profile → Export works).
 - Sync merges by record id, so a deletion can reappear if another device edited at the same time.
-- Free-plan limits are enforced client-side.
+- The claude.ai artifact preview can't download exports, and a refresh may return to the landing page.
 - The timezone is fixed at setup (Profile offers a one-tap switch when the device differs).
-- SQL questions run as one script, so a question can't demonstrate BEGIN/ROLLBACK (the rollback would undo the table setup too).
 - The legal pages are unreviewed drafts.
 
 ## Map of the code
 ```
-src/domain/       rules: types (Zod), schedule, completions, progress, challenge, path, plan, insights, xp, timer, achievements, state
-src/content/      languages, topics, question banks + helpers, bank validation, verify tests (JDK / CPython / Node / PGlite)
+src/domain/       rules: types (Zod), schedule, completions, progress, challenge, xp, timer, achievements, state
+src/content/      question bank (java-questions.ts, java-questions-2.ts), helpers, topics, JDK verify test
 src/storage/      versioned localStorage (parse/migrate/validate/backup)
 src/store/        React binding (useSyncExternalStore), dispatch, change hooks for sync
-src/sync/         merge, reconcile (pure, tested), engine (Supabase), plan/entitlement client
-src/server/       Stripe billing (server only), entitlement mapping
-src/features/     UI per screen: today, challenge, practice, focus, progress, profile, account, onboarding, billing, pwa, code
-src/app/          routes: / (landing), /start, /today, /practice, /challenge, /focus, /progress, /profile, /pricing,
-                  /privacy, /terms, /auth/callback, /api/billing/*
+src/sync/         merge, reconcile (pure, tested), engine (Supabase), supabase client
+src/features/     UI per screen: today, challenge, practice, focus, progress, profile, account, onboarding, calendar
+src/app/          routes: / (landing), /start, /today, /practice, /challenge, /focus, /progress, /profile, /privacy, /terms, /auth/callback
 supabase/         migrations + PGlite tests
 e2e/              Playwright journeys
 docs/             PRODUCT_VISION, ROADMAP, BACKLOG, ARCHITECTURE, ORIGINAL_BRIEF

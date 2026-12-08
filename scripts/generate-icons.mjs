@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const BG = "#14201c";
+const BG = "#17191e"; // --panel graphite (DESIGN.md)
 const BIT = "#4fdcaa";
 const cells = [[0, 2, 0.35], [1, 2, 0.35], [2, 2, 0.35], [1, 1, 0.65], [2, 1, 0.65], [2, 0, 1]];
 

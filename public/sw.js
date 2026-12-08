@@ -4,10 +4,11 @@
  * - Build assets (/_next/static, fonts, icons): cache first (they're content-hashed).
  * - Anything cross-origin (e.g. Supabase) is never touched.
  */
-const VERSION = "v1";
+// Bump when the shell or design changes so installed apps drop old pages and fonts.
+const VERSION = "v2";
 const PAGES = `bitbybit-pages-${VERSION}`;
 const ASSETS = `bitbybit-assets-${VERSION}`;
-const SHELL = ["/", "/today", "/practice", "/challenge", "/focus", "/progress", "/profile", "/start"];
+const SHELL = ["/", "/today", "/map", "/practice", "/challenge", "/focus", "/progress", "/profile", "/start", "/pricing"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
