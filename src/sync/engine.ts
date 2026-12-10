@@ -5,11 +5,12 @@ import { deviceTimeZone } from "@/lib/dates";
 import type { AppState } from "@/domain/types";
 import { actionContext, getState, onLocalChange, replaceState, resetAll } from "@/store/app-store";
 import { settleCredit } from "@/domain/state";
-import { parseStoredState } from "@/storage/local";
+import { localRepository, parseStoredState } from "@/storage/local";
 import { mergeStates } from "./merge";
 import { ConflictError, OutdatedAppError, push, reconcile, syncErrorMessage, type CloudAdapter } from "./reconcile";
 import { cloudConfigured, supabase } from "./supabase";
 import { clearEntitlement, refreshEntitlement } from "./plan";
+import { localDataOnSignIn } from "./ownership";
 
 /**
  * Background cloud sync for signed-in users. Local state stays the source of
@@ -26,6 +27,8 @@ export interface SyncStatus {
   email?: string;
   lastSyncedAt?: string;
   error?: string;
+  /** A one-off explanation, e.g. that another account's progress was set aside on this device. */
+  notice?: string;
 }
 
 const META_KEY = "bitbybit:sync-meta";
@@ -155,12 +158,31 @@ function schedulePush() {
 
 function signedIn(uid: string, email?: string) {
   const changedUser = userId !== uid;
+  if (changedUser) claimLocalData(uid);
   userId = uid;
   setStatus({ email, phase: status.phase === "synced" && !changedUser ? "synced" : "syncing" });
   if (changedUser) {
     void run("reconcile");
     void refreshEntitlement(uid);
   }
+}
+
+/**
+ * Before syncing as `uid`, make sure the data on this device may join that account.
+ * Another account's data (left behind when its session ended without "Sign out") is copied
+ * to a local backup and cleared, so it can never be merged into someone else's account.
+ */
+function claimLocalData(uid: string) {
+  const owner = readMeta()?.userId ?? null;
+  if (localDataOnSignIn(owner, uid) === "set-aside") {
+    window.clearTimeout(pushTimer);
+    const raw = localRepository.read();
+    if (raw) localRepository.backup(raw, new Date().toISOString());
+    resetAll();
+    setStatus({ notice: "This device had progress from a different account. It was set aside, and you're seeing this account's progress." });
+  }
+  // Record the owner now, so data made before the first successful sync still belongs to this account.
+  writeMeta({ userId: uid, revision: revisionFor(uid) });
 }
 
 /** Re-read the plan, e.g. after returning from checkout. */
@@ -171,7 +193,7 @@ export function refreshPlan() {
 function signedOut() {
   userId = null;
   clearEntitlement();
-  setStatus({ phase: "signed-out", email: undefined, lastSyncedAt: undefined, error: undefined });
+  setStatus({ phase: "signed-out", email: undefined, lastSyncedAt: undefined, error: undefined, notice: undefined });
 }
 
 /** Start listening for auth changes. Safe to call many times. */
