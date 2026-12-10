@@ -54,6 +54,8 @@ export async function reconcile(
   lastRevision: number,
   adapter: CloudAdapter,
   parse: (raw: unknown) => AppState | null,
+  /** Applied to merged results (e.g. re-crediting days that two devices' records now complete). */
+  settle: (merged: AppState) => AppState = (m) => m,
   attempt = 0,
 ): Promise<SyncResult> {
   try {
@@ -67,16 +69,22 @@ export async function reconcile(
     if (remote.revision === lastRevision) {
       return { state: local, revision: await adapter.save(local, remote.revision) };
     }
-    const merged = isEmptyState(local) ? remoteState : mergeStates(local, remoteState);
+    const merged = settle(isEmptyState(local) ? remoteState : mergeStates(local, remoteState));
     return { state: merged, revision: await adapter.save(merged, remote.revision) };
   } catch (e) {
-    if (e instanceof ConflictError && attempt < 1) return reconcile(local, lastRevision, adapter, parse, attempt + 1);
+    if (e instanceof ConflictError && attempt < 1) return reconcile(local, lastRevision, adapter, parse, settle, attempt + 1);
     throw e;
   }
 }
 
 /** Push a local change. Falls back to a full reconcile if another device saved first. */
-export async function push(local: AppState, lastRevision: number, adapter: CloudAdapter, parse: (raw: unknown) => AppState | null): Promise<SyncResult> {
+export async function push(
+  local: AppState,
+  lastRevision: number,
+  adapter: CloudAdapter,
+  parse: (raw: unknown) => AppState | null,
+  settle: (merged: AppState) => AppState = (m) => m,
+): Promise<SyncResult> {
   if (lastRevision > 0) {
     try {
       return { state: local, revision: await adapter.save(local, lastRevision) };
@@ -84,5 +92,5 @@ export async function push(local: AppState, lastRevision: number, adapter: Cloud
       if (!(e instanceof ConflictError)) throw e;
     }
   }
-  return reconcile(local, lastRevision, adapter, parse);
+  return reconcile(local, lastRevision, adapter, parse, settle);
 }

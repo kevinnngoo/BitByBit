@@ -12,7 +12,7 @@ import {
   selectQuestions,
 } from "./challenge";
 import { upsertCompletion } from "./completions";
-import { applyDayCredit, BACKFILL_DAYS } from "./credit";
+import { applyDayCredit, BACKFILL_DAYS, dayLevel, inCreditWindow } from "./credit";
 import { completionKey, knownRev, nextMeta, tombstoneFor } from "./versioning";
 import { withScheduleChange } from "./schedule";
 import { lessonAttemptPrefix, lessonQuestions } from "./path";
@@ -580,6 +580,38 @@ function creditEntryDay(state: AppState, habit: Habit, date: LocalDate, ctx: Act
 
 /** Swap in records whose credit changed, bumping their revision so the change syncs. */
 const CREDIT_RANK: Record<CreditLevel, number> = { none: 0, minimum: 1, full: 2 };
+
+/**
+ * After a sync merge, raise in-window days whose records together now reach a higher goal (e.g. pages
+ * logged on two devices that add up to Full). Raise-only and window-bound: it never lowers credit and
+ * never touches days more than a week old. One record per day carries the raise (the smallest id, so
+ * every device picks the same one). Returns the same state when nothing changes.
+ */
+export function settleCredit(state: AppState, ctx: ActionContext): AppState {
+  const raise = <T extends { id: string; date: LocalDate; credit?: CreditLevel; rev?: number }>(records: T[], habit: Habit | undefined, all: T[]): T[] => {
+    if (!habit) return all;
+    const byDate = new Map<LocalDate, T[]>();
+    for (const r of records) {
+      if (!inCreditWindow(habit, r.date, ctx.today)) continue;
+      const day = byDate.get(r.date);
+      if (day) day.push(r);
+      else byDate.set(r.date, [r]);
+    }
+    const changed = new Map<string, T>();
+    for (const day of byDate.values()) {
+      const level = dayLevel(habit, day);
+      const best = day.reduce((m, r) => Math.max(m, CREDIT_RANK[r.credit ?? "none"]), 0);
+      if (CREDIT_RANK[level] <= best) continue;
+      const carrier = day.reduce((a, b) => (b.id < a.id ? b : a));
+      changed.set(carrier.id, { ...carrier, credit: level, ...nextMeta(carrier.rev ?? 0, ctx) });
+    }
+    return changed.size ? all.map((x) => changed.get(x.id) ?? x) : all;
+  };
+  let entries = state.entries;
+  for (const habit of state.habits) entries = raise(entries.filter((e) => e.habitId === habit.id), habit, entries);
+  const sessions = raise(state.sessions, codingHabit(state), state.sessions);
+  return entries === state.entries && sessions === state.sessions ? state : { ...state, entries, sessions };
+}
 
 function replaceChanged<T extends { id: string; credit?: CreditLevel; rev?: number }>(all: T[], before: T[], after: T[], ctx: ActionContext, targetId?: string): T[] {
   const changed = new Map<string, T>();
