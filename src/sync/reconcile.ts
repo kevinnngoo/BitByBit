@@ -22,6 +22,21 @@ export class InvalidRemoteError extends Error {
   }
 }
 
+/** The server refused a save from an older data format (this app is out of date). */
+export class OutdatedAppError extends Error {
+  constructor() {
+    super("BitByBit was updated. Reload to keep syncing.");
+    this.name = "OutdatedAppError";
+  }
+}
+
+/** What to tell the user when a sync fails. Offline needs no message: the status already says so. */
+export function syncErrorMessage(e: unknown, online: boolean): string | undefined {
+  if (e instanceof InvalidRemoteError || e instanceof OutdatedAppError) return e.message;
+  if (!online) return undefined;
+  return "Couldn't sync right now. Your progress is saved on this device and will sync later.";
+}
+
 export interface SyncResult {
   state: AppState;
   revision: number;

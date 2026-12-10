@@ -6,7 +6,7 @@ import type { AppState } from "@/domain/types";
 import { getState, onLocalChange, replaceState, resetAll } from "@/store/app-store";
 import { parseStoredState } from "@/storage/local";
 import { mergeStates } from "./merge";
-import { ConflictError, InvalidRemoteError, push, reconcile, type CloudAdapter } from "./reconcile";
+import { ConflictError, OutdatedAppError, push, reconcile, syncErrorMessage, type CloudAdapter } from "./reconcile";
 import { cloudConfigured, supabase } from "./supabase";
 import { clearEntitlement, refreshEntitlement } from "./plan";
 
@@ -96,6 +96,7 @@ const adapter: CloudAdapter = {
     const { data, error } = await db.rpc("save_state", { p_state: state, p_expected_revision: expectedRevision });
     if (error) {
       if (error.code === "40001") throw new ConflictError();
+      if (error.code === "22023") throw new OutdatedAppError();
       throw error;
     }
     return data as number;
@@ -129,11 +130,8 @@ async function run(kind: "reconcile" | "push") {
     lastPullAt = Date.now();
     setStatus({ phase: "synced", lastSyncedAt: new Date().toISOString() });
   } catch (e) {
-    const offline = typeof navigator !== "undefined" && !navigator.onLine;
-    setStatus({
-      phase: offline ? "offline" : "error",
-      error: e instanceof InvalidRemoteError ? e.message : offline ? undefined : "Couldn't sync right now. Your progress is saved on this device and will sync later.",
-    });
+    const online = typeof navigator === "undefined" || navigator.onLine;
+    setStatus({ phase: online ? "error" : "offline", error: syncErrorMessage(e, online) });
   } finally {
     busy = false;
     if (pending) {
