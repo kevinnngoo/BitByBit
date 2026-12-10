@@ -11,6 +11,7 @@ import {
   deleteHabit,
   deleteSession,
   setManualCompletion,
+  settleCredit,
   updateEntry,
   updateSession,
   type EntryDraft,
@@ -18,6 +19,7 @@ import {
 import { ctxFor } from "./test-helpers";
 import type { AppState } from "./types";
 import { computeXp } from "./xp";
+import { mergeStates } from "@/sync/merge";
 
 const TODAY = "2026-12-10";
 const OLD = "2026-11-10"; // a month ago: recorded, never rewarded
@@ -210,5 +212,35 @@ describe("review fixes", () => {
     s = addEntry(s, draft(s, { quantity: 20 }), c);
     expect(s.entries[0]).toBe(first);
     expect(level(s, reading(s).id, TODAY)).toBe("full");
+  });
+});
+
+describe("settling credit after a sync merge", () => {
+  it("entries logged on two devices the same day add up to Full", () => {
+    const base = setup();
+    const pc = addEntry(base, draft(base, { quantity: 12 }), { ...c, deviceId: "pc" });
+    const phone = addEntry(base, draft(base, { quantity: 8 }), { ...c, deviceId: "phone" });
+    const merged = mergeStates(pc, phone);
+    expect(level(merged, reading(merged).id, TODAY)).toBe("minimum");
+    const settled = settleCredit(merged, c);
+    expect(level(settled, reading(settled).id, TODAY)).toBe("full");
+    expect(settleCredit(settled, c)).toBe(settled); // nothing left to do
+  });
+
+  it("coding sessions from two devices add up to the full goal", () => {
+    const base = setup();
+    const pc = addSession(base, { date: TODAY, durationMinutes: 20, activity: "project" }, { ...c, deviceId: "pc" });
+    const phone = addSession(base, { date: TODAY, durationMinutes: 30, activity: "docs" }, { ...c, deviceId: "phone" });
+    const settled = settleCredit(mergeStates(pc, phone), c);
+    expect(level(settled, codingHabit(settled)!.id, TODAY)).toBe("full");
+  });
+
+  it("never raises a day outside the 7-day window, and never lowers credit", () => {
+    const base = setup();
+    const at = ctxFor("2026-12-01");
+    const pc = addEntry(base, draft(base, { date: "2026-12-01", quantity: 12 }), { ...at, deviceId: "pc" });
+    const phone = addEntry(base, draft(base, { date: "2026-12-01", quantity: 8 }), { ...at, deviceId: "phone" });
+    const merged = mergeStates(pc, phone);
+    expect(settleCredit(merged, c)).toBe(merged);
   });
 });

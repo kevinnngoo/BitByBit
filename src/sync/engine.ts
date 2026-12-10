@@ -3,7 +3,8 @@
 import { useSyncExternalStore } from "react";
 import { deviceTimeZone } from "@/lib/dates";
 import type { AppState } from "@/domain/types";
-import { getState, onLocalChange, replaceState, resetAll } from "@/store/app-store";
+import { actionContext, getState, onLocalChange, replaceState, resetAll } from "@/store/app-store";
+import { settleCredit } from "@/domain/state";
 import { parseStoredState } from "@/storage/local";
 import { mergeStates } from "./merge";
 import { ConflictError, OutdatedAppError, push, reconcile, syncErrorMessage, type CloudAdapter } from "./reconcile";
@@ -79,6 +80,11 @@ function revisionFor(uid: string): number {
   return meta?.userId === uid ? meta.revision : 0;
 }
 
+/** Re-credit in-window days that records from several devices now complete. */
+function settle(merged: AppState): AppState {
+  return settleCredit(merged, actionContext(merged));
+}
+
 function parseRemote(raw: unknown): AppState | null {
   const r = parseStoredState(JSON.stringify(raw), new Date().toISOString(), deviceTimeZone());
   return r.issue ? null : r.state;
@@ -115,7 +121,7 @@ async function run(kind: "reconcile" | "push") {
   setStatus({ phase: "syncing", error: undefined });
   const uid = userId;
   try {
-    const result = await (kind === "push" ? push : reconcile)(local, revisionFor(uid), adapter, parseRemote);
+    const result = await (kind === "push" ? push : reconcile)(local, revisionFor(uid), adapter, parseRemote, settle);
     if (uid !== userId) return; // signed out meanwhile
     writeMeta({ userId: uid, revision: result.revision });
     if (result.state !== local) {
@@ -123,7 +129,7 @@ async function run(kind: "reconcile" | "push") {
       const current = getState();
       if (current === local || !current) replaceState(result.state);
       else {
-        replaceState(mergeStates(current, result.state));
+        replaceState(settle(mergeStates(current, result.state)));
         pending = true; // push the combined result
       }
     }
