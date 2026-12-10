@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, BookOpen, Check, Dumbbell } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Wordmark } from "@/components/brand/logo";
@@ -11,6 +12,7 @@ import { LANGUAGE_LIST, LANGUAGES, type LanguageId } from "@/content/languages";
 import { completeOnboarding, DEFAULT_CODING_IDENTITY, fullCodingMinutes } from "@/domain/state";
 import type { CareerGoal, Schedule } from "@/domain/types";
 import { cn } from "@/lib/cn";
+import { cloudConfigured } from "@/sync/supabase";
 import { dispatch, useStore } from "@/store/app-store";
 
 const GOALS: { id: CareerGoal; label: string }[] = [
@@ -140,6 +142,14 @@ export function Onboarding() {
               </Button>
             </div>
             <p className="text-xs text-faint">No account needed yet. Your progress is saved in this browser.</p>
+            {cloudConfigured && (
+              <p className="text-sm text-muted">
+                Already have an account?{" "}
+                <Link href="/sign-in" className="font-medium text-accent underline-offset-4 hover:underline">
+                  Sign in
+                </Link>
+              </p>
+            )}
           </div>
         )}
 
