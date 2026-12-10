@@ -11,8 +11,10 @@ bootstrapped consumer product (freemium later). The long-term vision is a broade
 growth platform.
 
 ## Current state
-Everything below is implemented **and verified**. The app runs with no backend (guest mode, data in
-localStorage). Accounts and cloud sync are fully coded but **switched off until Supabase env vars are set**.
+Everything below is implemented and covered by automated tests. It runs in production at
+https://bitbybit-fawn.vercel.app (invite-only beta, Supabase `osyxikcnefwqnekfcigm`); guest mode still works
+with no backend. What has and hasn't been exercised on production is tracked in
+`docs/audit/2026-12-10-production-readiness.md` §1, with the open findings and the roadmap.
 
 | Area | What exists |
 | --- | --- |
@@ -32,16 +34,18 @@ localStorage). Accounts and cloud sync are fully coded but **switched off until 
 | Mobile / PWA | `public/manifest.webmanifest`, icons in `public/icons` + `src/app/apple-icon.png` (regenerate with `node scripts/generate-icons.mjs`), `public/sw.js` (network-first pages, cache-first hashed assets, never cross-origin), registered in production only. Install hint on Profile. Pinned answer bar on phones. |
 | Practice | Tabs for the path, study plans (one per curriculum group) and the question library (search; topic, difficulty, type and status filters; "Try" one question or practise five from the list, via `startPractice({kind:"pick"})`). Mistake review and history. Logic in `src/domain/library.ts`. |
 | Design system | `DESIGN.md` is the source of truth (hybrid direction: Studio frame, Pixel heart, RPG map). Skill map at `/map`, focus-mode lesson screen with a side-by-side code pane on desktop, the Bit companion (`src/components/brand/bit.tsx`) and the four-step Bit Calendar fill moment. |
-| Accounts & sync | Supabase magic link, guest→account merge, conflict-safe background sync, pull on focus, sign out (clears device), delete account, feedback form, question reports to the cloud. |
-| Database | `supabase/migrations/20261127000000_init.sql`: `user_state` (RLS, writes only via `save_state()` with optimistic concurrency), rate-limited `feedback`, `delete_my_account()`. `20261209000000_state_version_guard.sql` makes `save_state()` refuse older state versions (22023); the app then asks for a reload. **Apply it to production before deploying the journal.** |
+| Accounts & sync | Supabase magic link, guest→account merge, conflict-safe background sync, pull on focus, sign out (clears device), delete account, feedback form, question reports to the cloud. Local data belongs to the last account that synced (`src/sync/ownership.ts`): signing in as someone else backs it up locally instead of merging it. |
+| Database | `supabase/migrations/20261127000000_init.sql`: `user_state` (RLS, writes only via `save_state()` with optimistic concurrency), rate-limited `feedback`, `delete_my_account()`. `20261209000000_state_version_guard.sql` makes `save_state()` refuse older state versions (22023); the app then asks for a reload. Saves over the 2 MB `state_size` limit (23514) tell the person to export; Profile warns from 1.2 MB (`src/storage/size.ts`). All migrations are applied to production. |
+| Recovery | `src/app/error.tsx` / `global-error.tsx` show an error screen (try again, reload, download raw data) and reload once on a stale-deploy chunk error. Profile → Import a backup merges an export like a second device (`src/storage/import.ts`). |
 | Pages | Landing (no invented claims), `/privacy` and `/terms` (drafts with placeholders), light/dark, responsive with bottom nav on mobile and sidebar on desktop. |
 | Tooling | Vitest, Playwright (desktop + mobile), GitHub Actions CI, static export (`build:static`) + `scripts/prepare-preview.mjs`. |
 
-### Verification (design branch, Dec 2026)
-- `npm run check`: typecheck, lint, 142 unit tests, production build. All pass.
-- `npm run verify:questions`: 224 checks (JDK, Python, Node, PGlite SQL/RLS). All pass. On Windows the
-  Python checks use `python` (override with `PYTHON`).
-- `npm run test:e2e`: 28 Playwright tests on desktop and mobile projects. All pass.
+### Verification (Dec 10, 2026)
+- `npm run check`: typecheck, lint, 232 unit tests, production build. All pass.
+- `npm run verify:questions`: 241 checks (JDK, Python, Node, PGlite SQL/RLS, the journal release regression
+  suite). All pass. On Windows the Python checks use `python` (override with `PYTHON`).
+- `npm run test:e2e`: 32 Playwright tests on desktop and mobile projects. All pass in CI (locally,
+  `e2e/new-features.spec.ts:44` fails when `.env.local` turns accounts on).
 - Audit of the production build (axe WCAG 2.1 A/AA + best practice, light and dark, 375 and 1440 px; overflow
   at 320–1440 px; console errors; PWA manifest, icons and service worker; offline reloads of every app route
   and answering offline): no findings after the fixes in `d0f39d5`. Accounts, sync and Stripe can only be
@@ -90,7 +94,6 @@ Controlled beta status and the full owner checklist: **`docs/BETA.md`**. Shareab
 
 ## Known limitations
 - Without Supabase, data lives in one browser; clearing site data erases it (Profile → Export works).
-- Sync merges by record id, so a deletion can reappear if another device edited at the same time.
 - The claude.ai artifact preview can't download exports, and a refresh may return to the landing page.
 - The timezone is fixed at setup (Profile offers a one-tap switch when the device differs).
 - The legal pages are unreviewed drafts.

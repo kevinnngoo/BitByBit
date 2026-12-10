@@ -10,10 +10,13 @@ Niche-first launch: aspiring/junior developers and CS students practicing Java, 
 Atomic Habits–inspired growth platform. Every feature must help people stay consistent.
 
 ## Current priorities (in order)
-1. Owner setup: Supabase project + Vercel deploy (code is ready; see README "Enabling accounts").
-2. Private beta + privacy-conscious analytics for activation and retention.
-3. Grow the question banks (Java 118, Python 31, JavaScript 27, SQL 24) with verified checks.
-4. Payments: Stripe is built and tested in test mode only. Going live needs the owner's explicit approval.
+Production is live (invite-only beta). The owner's sequence, from `docs/audit/2026-12-10-production-readiness.md`:
+1. Production web stability (the audit's P0/P1 items).
+2. An excellent mobile PWA on Android and iOS.
+3. Deeper programming learning (Project 2): mastery, spaced review, coding practice. Keep the 5-minute daily.
+4. Private beta validation.
+5. Public launch and monetization. Live payments and public sign-up need the owner's explicit approval.
+6. Native app stores, only if justified.
 See `docs/ROADMAP.md` and `docs/BACKLOG.md`.
 
 ## Stack
