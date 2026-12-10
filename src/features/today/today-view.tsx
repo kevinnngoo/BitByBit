@@ -1,6 +1,7 @@
 "use client";
 
 import { languageName } from "@/content/languages";
+import { effectiveCompletions } from "@/domain/credit";
 import { ArrowRight, Clock, Code, Timer } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -17,6 +18,7 @@ import type { LocalDate } from "@/lib/dates";
 import { useStore, useToday } from "@/store/app-store";
 import { BitCalendar } from "../calendar/bit-calendar";
 import { SessionDialog } from "../sessions/session-dialog";
+import { EntryDialog, type EntryDialogTarget } from "../journal/entry-dialog";
 import { HabitRow } from "./habit-row";
 
 function greeting(hour: number) {
@@ -36,9 +38,10 @@ export function TodayView() {
 
 function Today({ state, today, hour }: { state: AppState; today: LocalDate; hour: number }) {
   const [sessionOpen, setSessionOpen] = useState(false);
+  const [entryTarget, setEntryTarget] = useState<EntryDialogTarget | null>(null);
   const ctx: ProgressContext = useMemo(
-    () => ({ index: indexCompletions(state.completions), today, weekStartsOn: state.profile.weekStartsOn }),
-    [state.completions, today, state.profile.weekStartsOn],
+    () => ({ index: indexCompletions(effectiveCompletions(state)), today, weekStartsOn: state.profile.weekStartsOn }),
+    [state, today],
   );
 
   const active = state.habits.filter((h) => !h.archived);
@@ -88,6 +91,8 @@ function Today({ state, today, hour }: { state: AppState; today: LocalDate; hour
                 habit={h}
                 ctx={ctx}
                 date={today}
+                hasEntries={state.entries.some((e) => e.habitId === h.id && e.date === today)}
+                onAddDetails={h.track === "coding" ? undefined : (noteOnly) => setEntryTarget({ habit: h, date: today, noteOnly })}
                 extra={
                   h.track === "coding" ? (
                     <Button variant="secondary" size="sm" className="h-10" onClick={() => setSessionOpen(true)} aria-label="Log a coding session">
@@ -133,13 +138,14 @@ function Today({ state, today, hour }: { state: AppState; today: LocalDate; hour
           <Stat label="Streak" value={streak ? String(streak.current) : "—"} hint={streak?.unit === "week" ? "weeks in a row" : "planned days in a row"} pixel />
           <Stat label="Consistency" value={overall.ratio === null ? "—" : `${Math.round(overall.ratio * 100)}%`} hint="last 28 days" />
           <div className="col-span-2 border-t border-line pt-3">
-            <Stat label="Total bits" value={String(state.completions.length ? new Set(state.completions.map((c) => `${c.habitId}|${c.date}`)).size : 0)} hint="habit-days done" />
+            <Stat label="Total bits" value={String(new Set(effectiveCompletions(state).map((c) => `${c.habitId}|${c.date}`)).size)} hint="habit-days done" />
           </div>
         </section>
       </aside>
       </div>
 
       <SessionDialog open={sessionOpen} onClose={() => setSessionOpen(false)} state={state} today={today} />
+      <EntryDialog target={entryTarget} onClose={() => setEntryTarget(null)} state={state} today={today} />
     </div>
   );
 }

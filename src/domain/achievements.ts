@@ -1,4 +1,5 @@
 import { addDays, startOfWeek, type LocalDate } from "@/lib/dates";
+import { effectiveCompletions } from "./credit";
 import type { Question } from "@/content/schema";
 import { attemptScore, topicPerformance } from "./challenge";
 import { dayStatus, streakPeriods, weekProgress, type ProgressContext } from "./progress";
@@ -43,10 +44,11 @@ function cameBack(habit: Habit, ctx: ProgressContext): boolean {
 }
 
 export function computeAchievements(state: AppState, ctx: ProgressContext, bank: readonly Question[]): Achievement[] {
-  const habitDays = new Set(state.completions.map((c) => `${c.habitId}|${c.date}`));
-  const activeDays = new Set(state.completions.map((c) => c.date));
+  const completions = effectiveCompletions(state);
+  const habitDays = new Set(completions.map((c) => `${c.habitId}|${c.date}`));
+  const activeDays = new Set(completions.map((c) => c.date));
   const dailies = state.attempts.filter((a) => a.kind === "daily" && a.completedAt);
-  const anyFull = state.completions.some((c) => c.level === "full");
+  const anyFull = completions.some((c) => c.level === "full");
 
   let planned = 0;
   for (const key of habitDays) {

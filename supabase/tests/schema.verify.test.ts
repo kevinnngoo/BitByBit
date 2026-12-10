@@ -6,7 +6,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const MIGRATIONS = join(__dirname, "..", "migrations");
 const ALICE = "00000000-0000-0000-0000-00000000000a";
@@ -78,6 +78,27 @@ describe("user_state", () => {
     await expect(as("anon", null, "select public.save_state($1::jsonb, 0)", [doc(1)])).rejects.toThrow(/permission denied/);
     await expect(as("authenticated", BOB, "select public.save_state($1::jsonb, 1)", ['["not","an","object"]'])).rejects.toThrow(/violates check constraint/);
     await expect(as("authenticated", BOB, "select public.save_state($1::jsonb, 1)", ['{"no":"version"}'])).rejects.toThrow(/violates check constraint "state_has_version"/);
+  });
+});
+
+describe("state version guard", () => {
+  const CAROL = "33333333-3333-3333-3333-333333333333";
+  beforeAll(async () => {
+    await db.query(`insert into auth.users values ('${CAROL}')`);
+  });
+  afterAll(async () => {
+    await db.query(`delete from auth.users where id = '${CAROL}'`);
+  });
+  it("rejects saving an older state version over a newer one", async () => {
+    await as("authenticated", CAROL, "select public.save_state($1::jsonb, 0)", [JSON.stringify({ version: 3 })]);
+    await expect(as("authenticated", CAROL, "select public.save_state($1::jsonb, 1)", [JSON.stringify({ version: 2 })])).rejects.toThrow(/state version downgrade/);
+  });
+
+  it("accepts the same or a newer version", async () => {
+    const [{ save_state: r }] = await as<{ save_state: number }>("authenticated", CAROL, "select public.save_state($1::jsonb, 1)", [JSON.stringify({ version: 3, n: 2 })]);
+    expect(r).toBe(2);
+    const [{ save_state: r2 }] = await as<{ save_state: number }>("authenticated", CAROL, "select public.save_state($1::jsonb, 2)", [JSON.stringify({ version: 4 })]);
+    expect(r2).toBe(3);
   });
 });
 

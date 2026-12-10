@@ -177,9 +177,11 @@ function SidebarHabits({ state }: { state: AppState }) {
       </h2>
       <ul className="flex flex-col gap-1">
         {habits.map((h) => (
-          <li key={h.id} className="flex items-center gap-2.5 py-1 text-[0.875rem] text-muted">
-            <span className="size-2.5 rounded-[2px]" style={{ backgroundColor: `var(--hc-${h.color}-fg)` }} aria-hidden="true" />
-            <span className="truncate">{h.name}</span>
+          <li key={h.id}>
+            <Link href={`/habit?id=${encodeURIComponent(h.id)}`} className="-mx-1.5 flex items-center gap-2.5 rounded-[var(--radius-sm)] px-1.5 py-1 text-[0.875rem] text-muted hover:bg-bg hover:text-ink">
+              <span className="size-2.5 rounded-[2px]" style={{ backgroundColor: `var(--hc-${h.color}-fg)` }} aria-hidden="true" />
+              <span className="truncate">{h.name}</span>
+            </Link>
           </li>
         ))}
       </ul>

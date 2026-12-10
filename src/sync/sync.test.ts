@@ -3,7 +3,7 @@ import { completeOnboarding, createInitialState, setManualCompletion, startDaily
 import { ctxFor } from "@/domain/test-helpers";
 import { appStateSchema, type AppState } from "@/domain/types";
 import { isEmptyState, mergeStates } from "./merge";
-import { ConflictError, InvalidRemoteError, push, reconcile, type CloudAdapter } from "./reconcile";
+import { ConflictError, InvalidRemoteError, OutdatedAppError, push, reconcile, syncErrorMessage, type CloudAdapter } from "./reconcile";
 
 const parse = (raw: unknown) => {
   const r = appStateSchema.safeParse(raw);
@@ -102,7 +102,7 @@ describe("push", () => {
     const cloud = new FakeCloud();
     const s = onboarded();
     const first = await reconcile(s, 0, cloud, parse);
-    const s2 = deleteHabit(first.state, first.state.habits[1].id);
+    const s2 = deleteHabit(first.state, first.state.habits[1].id, ctxFor("2026-11-25"));
     const r = await push(s2, first.revision, cloud, parse);
     expect(r.revision).toBe(2);
     expect((cloud.stored!.state as AppState).habits).toHaveLength(1); // deletion propagates
@@ -131,5 +131,16 @@ describe("mergeStates", () => {
     const answered = { ...s, attempts: [{ ...a, answers: [{ questionId: a.questionIds[0], selectedOptionId: "a", correct: false, answeredAt: "x" }] }] };
     expect(mergeStates(s, answered).attempts[0].answers).toHaveLength(1);
     expect(mergeStates(answered, s).attempts[0].answers).toHaveLength(1);
+  });
+});
+
+describe("sync error messages", () => {
+  it("asks for a reload when the server refuses an outdated app's save", () => {
+    expect(syncErrorMessage(new OutdatedAppError(), true)).toBe("BitByBit was updated. Reload to keep syncing.");
+  });
+  it("explains an unreadable cloud copy, and stays quiet offline", () => {
+    expect(syncErrorMessage(new InvalidRemoteError(), true)).toBe("The copy saved in your account couldn't be read");
+    expect(syncErrorMessage(new Error("x"), false)).toBeUndefined();
+    expect(syncErrorMessage(new Error("x"), true)).toMatch(/Couldn't sync right now/);
   });
 });

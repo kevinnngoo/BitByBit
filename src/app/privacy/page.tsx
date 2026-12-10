@@ -40,8 +40,9 @@ export default function PrivacyPage() {
             <strong>Email address:</strong> to sign you in with a one-time link.
           </li>
           <li>
-            <strong>Your BitByBit data:</strong> habits, completions, challenge answers, coding sessions (including any notes or project names
-            you type), and settings, so you can use them across devices.
+            <strong>Your BitByBit data:</strong> habits, completions, challenge answers, coding sessions and habit journal entries
+            (including any notes, book titles or project names you type), and settings, so you can use them across devices. Deleted
+            entries leave a small record with no content (just an ID and a time) so the deletion reaches your other devices.
           </li>
           <li>
             <strong>Feedback you send:</strong> including question reports.

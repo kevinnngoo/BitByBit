@@ -20,7 +20,9 @@
 - [ ] Difficulty preference and smarter selection weighting by topic standing
 - [ ] Weekly recap ("you showed up 4 of 5 planned days")
 - [ ] Achievements (First Bit, First full week, Returned after a miss)
-- [ ] Micro-journal on completions; growth timeline
+- [x] Micro-journal on completions (habit pages and journal, Dec 2026)
+- [ ] Growth timeline; deeper programming analytics (project 2, Pro)
+- [ ] Tombstone cleanup after all devices have synced (design spec §5.7)
 - [x] PWA install + offline (manifest, icons, service worker)
 - [ ] PWA reminders (opt-in, never guilt-based)
 - [x] More languages: Python, SQL, JavaScript

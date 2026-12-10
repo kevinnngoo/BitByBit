@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, CheckCheck, Flame } from "lucide-react";
+import { Check, CheckCheck, Flame, NotebookPen } from "lucide-react";
+import Link from "next/link";
 import { HabitIcon } from "@/components/habit-icon";
 import { Pill } from "@/components/ui/primitives";
 import { completionsOn, type CompletionIndex } from "@/domain/completions";
@@ -13,9 +14,24 @@ import { cn } from "@/lib/cn";
 import { dispatch } from "@/store/app-store";
 import { DAY_STATE_LABEL, DayGlyph } from "../calendar/day-glyph";
 
-const SOURCE_LABEL = { challenge: "daily challenge", session: "coding session", manual: "you" } as const;
+const SOURCE_LABEL = { challenge: "daily challenge", session: "coding session", entry: "journal entry", manual: "you" } as const;
 
-export function HabitRow({ habit, ctx, date, extra }: { habit: Habit; ctx: ProgressContext; date: LocalDate; extra?: React.ReactNode }) {
+export function HabitRow({
+  habit,
+  ctx,
+  date,
+  extra,
+  onAddDetails,
+  hasEntries = false,
+}: {
+  habit: Habit;
+  ctx: ProgressContext;
+  date: LocalDate;
+  extra?: React.ReactNode;
+  /** Open the journal entry form; `noteOnly` after a quick log. */
+  onAddDetails?: (noteOnly: boolean) => void;
+  hasEntries?: boolean;
+}) {
   const status = dayStatus(habit, date, ctx);
   const week = weekProgress(habit, ctx);
   const streak = streakInfo(habit, ctx);
@@ -38,7 +54,11 @@ export function HabitRow({ habit, ctx, date, extra }: { habit: Habit; ctx: Progr
         <HabitIcon icon={habit.icon} color={habit.color} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h3 className="font-semibold text-ink">{habit.name}</h3>
+            <h3 className="font-semibold text-ink">
+              <Link href={`/habit?id=${encodeURIComponent(habit.id)}`} className="hover:underline">
+                {habit.name}
+              </Link>
+            </h3>
             {habit.isExample && <Pill>Example</Pill>}
             {status.optional && <Pill tone="accent">Bonus day</Pill>}
             {streak.current > 1 && (
@@ -72,6 +92,12 @@ export function HabitRow({ habit, ctx, date, extra }: { habit: Habit; ctx: Progr
               {describeSchedule(schedule)} · {weekLabel}
             </span>
           </div>
+          {onAddDetails && (
+            <button type="button" onClick={() => onAddDetails(!!manual && !hasEntries)} className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-muted hover:text-ink">
+              <NotebookPen size={13} aria-hidden="true" />
+              {manual && !hasEntries ? "Add a note?" : "Add details"}
+            </button>
+          )}
           {autoLevel && (
             <p className="mt-1.5 text-xs text-accent">
               {autoLevel === "full" ? "Full goal" : "Minimum"} completed by your {SOURCE_LABEL[automatic.find((r) => r.level === autoLevel)!.source]}
