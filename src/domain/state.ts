@@ -12,6 +12,7 @@ import {
   selectQuestions,
 } from "./challenge";
 import { upsertCompletion } from "./completions";
+import { BACKFILL_DAYS } from "./credit";
 import { withScheduleChange } from "./schedule";
 import { lessonAttemptPrefix, lessonQuestions } from "./path";
 import {
@@ -44,8 +45,7 @@ export interface ActionContext {
   deviceId: string;
 }
 
-/** How far back activity can be logged after the fact. */
-export const BACKFILL_DAYS = 7;
+export { BACKFILL_DAYS } from "./credit";
 
 export function createInitialState(now: string, timeZone: string): AppState {
   return {
