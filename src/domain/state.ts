@@ -17,6 +17,8 @@ import { completionKey, knownRev, nextMeta, tombstoneFor } from "./versioning";
 import { withScheduleChange } from "./schedule";
 import { lessonAttemptPrefix, lessonQuestions } from "./path";
 import {
+  habitEntrySchema,
+  codingSessionSchema,
   STATE_VERSION,
   type AppState,
   type CareerGoal,
@@ -450,7 +452,8 @@ export function addSession(state: AppState, draft: SessionDraft, ctx: ActionCont
     createdAt: ctx.now,
     ...nextMeta(0, ctx),
   };
-  return creditSessionDay({ ...state, sessions: [...state.sessions, session] }, draft.date, ctx);
+  if (!codingSessionSchema.safeParse(session).success) return state;
+  return creditSessionDay({ ...state, sessions: [...state.sessions, session] }, draft.date, ctx, session.id);
 }
 
 export function updateSession(state: AppState, sessionId: string, draft: SessionDraft, ctx: ActionContext): AppState {
@@ -466,8 +469,9 @@ export function updateSession(state: AppState, sessionId: string, draft: Session
     credit: moved ? "none" : old.credit,
     ...nextMeta(knownRev(state, "session", old.id, old), ctx),
   };
+  if (!codingSessionSchema.safeParse(updated).success) return state;
   let next: AppState = { ...state, sessions: state.sessions.map((x) => (x.id === sessionId ? updated : x)) };
-  next = creditSessionDay(next, draft.date, ctx);
+  next = creditSessionDay(next, draft.date, ctx, old.id);
   return moved ? creditSessionDay(next, old.date, ctx) : next;
 }
 
@@ -486,13 +490,13 @@ export function deleteSession(state: AppState, sessionId: string, ctx: ActionCon
 }
 
 /** Sessions on a date add up; reaching the full-goal minutes earns full credit for the day. */
-function creditSessionDay(state: AppState, date: LocalDate, ctx: ActionContext): AppState {
+function creditSessionDay(state: AppState, date: LocalDate, ctx: ActionContext, targetId?: string): AppState {
   const habit = codingHabit(state);
   const day = state.sessions.filter((s) => s.date === date);
   const credited: CodingSession[] = habit
     ? applyDayCredit(habit, day, date, ctx.today)
     : day.map((x) => (x.credit === "none" ? x : { ...x, credit: "none" as const }));
-  return { ...state, sessions: replaceChanged(state.sessions, day, credited, ctx) };
+  return { ...state, sessions: replaceChanged(state.sessions, day, credited, ctx, targetId) };
 }
 
 // ---------------------------------------------------------------------------
@@ -533,7 +537,8 @@ export function addEntry(state: AppState, draft: EntryDraft, ctx: ActionContext)
   const clean = cleanEntry(draft);
   if (!habit || habit.archived || !loggable(draft.date, ctx.today) || isEmptyEntry(clean)) return state;
   const entry: HabitEntry = dropUndefined({ ...clean, id: ctx.newId(), credit: "none" as const, createdAt: ctx.now, ...nextMeta(0, ctx) });
-  return creditEntryDay({ ...state, entries: [...state.entries, entry] }, habit, draft.date, ctx);
+  if (!habitEntrySchema.safeParse(entry).success) return state; // never persist a state that can't be loaded
+  return creditEntryDay({ ...state, entries: [...state.entries, entry] }, habit, draft.date, ctx, entry.id);
 }
 
 export function updateEntry(state: AppState, entryId: string, draft: EntryDraft, ctx: ActionContext): AppState {
@@ -550,8 +555,9 @@ export function updateEntry(state: AppState, entryId: string, draft: EntryDraft,
     credit: moved ? ("none" as const) : old.credit,
     ...nextMeta(knownRev(state, "entry", old.id, old), ctx),
   });
+  if (!habitEntrySchema.safeParse(updated).success) return state;
   let next: AppState = { ...state, entries: state.entries.map((e) => (e.id === entryId ? updated : e)) };
-  next = creditEntryDay(next, habit, draft.date, ctx);
+  next = creditEntryDay(next, habit, draft.date, ctx, old.id);
   return moved ? creditEntryDay(next, habit, old.date, ctx) : next;
 }
 
@@ -567,16 +573,22 @@ export function deleteEntry(state: AppState, entryId: string, ctx: ActionContext
   return habit ? creditEntryDay(next, habit, entry.date, ctx) : next;
 }
 
-function creditEntryDay(state: AppState, habit: Habit, date: LocalDate, ctx: ActionContext): AppState {
+function creditEntryDay(state: AppState, habit: Habit, date: LocalDate, ctx: ActionContext, targetId?: string): AppState {
   const day = state.entries.filter((e) => e.habitId === habit.id && e.date === date);
-  return { ...state, entries: replaceChanged(state.entries, day, applyDayCredit(habit, day, date, ctx.today), ctx) };
+  return { ...state, entries: replaceChanged(state.entries, day, applyDayCredit(habit, day, date, ctx.today), ctx, targetId) };
 }
 
 /** Swap in records whose credit changed, bumping their revision so the change syncs. */
-function replaceChanged<T extends { id: string; credit?: CreditLevel; rev?: number }>(all: T[], before: T[], after: T[], ctx: ActionContext): T[] {
+const CREDIT_RANK: Record<CreditLevel, number> = { none: 0, minimum: 1, full: 2 };
+
+function replaceChanged<T extends { id: string; credit?: CreditLevel; rev?: number }>(all: T[], before: T[], after: T[], ctx: ActionContext, targetId?: string): T[] {
   const changed = new Map<string, T>();
   before.forEach((b, i) => {
-    if (after[i] !== b) changed.set(b.id, { ...after[i], ...nextMeta(b.rev ?? 0, ctx) });
+    // Only lowered credit needs to sync: the day's level is the max across records, so a raise already
+    // lives on the record that caused it. Skipping raises keeps concurrent edits of siblings intact.
+    if (after[i] !== b && (b.id === targetId || CREDIT_RANK[after[i].credit ?? "none"] < CREDIT_RANK[b.credit ?? "none"])) {
+      changed.set(b.id, { ...after[i], ...nextMeta(b.rev ?? 0, ctx) });
+    }
   });
   return changed.size ? all.map((x) => changed.get(x.id) ?? x) : all;
 }

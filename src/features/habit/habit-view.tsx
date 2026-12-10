@@ -52,6 +52,7 @@ function NotFound() {
 function HabitPage({ state, habit, today }: { state: AppState; habit: Habit; today: LocalDate }) {
   const [range, setRange] = useState<StatRange>(30);
   const [entryTarget, setEntryTarget] = useState<EntryDialogTarget | null>(null);
+  const [shownDays, setShownDays] = useState(30);
   const [sessionEdit, setSessionEdit] = useState<{ session?: CodingSession } | null>(null);
   const coding = habit.track === "coding";
   const weekStartsOn = state.profile.weekStartsOn;
@@ -177,7 +178,7 @@ function HabitPage({ state, habit, today }: { state: AppState; habit: Habit; tod
           </Card>
         ) : (
           <ol className="flex flex-col gap-3">
-            {days.map((d) => (
+            {days.slice(0, shownDays).map((d) => (
               <JournalDayCard
                 key={d.date}
                 day={d}
@@ -188,6 +189,11 @@ function HabitPage({ state, habit, today }: { state: AppState; habit: Habit; tod
               />
             ))}
           </ol>
+        )}
+        {days.length > shownDays && (
+          <Button variant="secondary" className="self-center" onClick={() => setShownDays((n) => n + 60)}>
+            Show older days
+          </Button>
         )}
       </section>
 

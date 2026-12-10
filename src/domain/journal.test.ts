@@ -193,3 +193,22 @@ describe("coding sessions as the programming journal", () => {
     expect(s.tombstones.map((t) => t.kind)).toEqual(["session"]);
   });
 });
+
+describe("review fixes", () => {
+  it("rejects amounts the saved state couldn't load (no corrupt state)", () => {
+    let s = setup();
+    expect(addEntry(s, draft(s, { quantity: 150_000 }), c)).toBe(s);
+    expect(addEntry(s, draft(s, { quantity: undefined, durationMinutes: 2000 }), c)).toBe(s);
+    s = addEntry(s, draft(s, { quantity: 10 }), c);
+    expect(updateEntry(s, s.entries[0].id, draft(s, { quantity: 20_000_000 }), c)).toBe(s);
+  });
+
+  it("adding an entry doesn't rewrite the day's other entries (concurrent note edits survive sync)", () => {
+    let s = setup();
+    s = addEntry(s, draft(s, { quantity: 5, note: "first" }), c);
+    const first = s.entries[0];
+    s = addEntry(s, draft(s, { quantity: 20 }), c);
+    expect(s.entries[0]).toBe(first);
+    expect(level(s, reading(s).id, TODAY)).toBe("full");
+  });
+});

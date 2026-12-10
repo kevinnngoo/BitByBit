@@ -105,7 +105,7 @@ export interface JournalDay {
 }
 
 /** Days with anything to show, newest first. */
-export function journalDays(state: AppState, habit: Habit, today: LocalDate, limit = 120): JournalDay[] {
+export function journalDays(state: AppState, habit: Habit, today: LocalDate): JournalDay[] {
   const index = indexCompletions(effectiveCompletions(state));
   const byDate = new Map<LocalDate, JournalRecord[]>();
   const touch = (d: LocalDate) => {
@@ -128,7 +128,6 @@ export function journalDays(state: AppState, habit: Habit, today: LocalDate, lim
   }
   return [...byDate.keys()]
     .sort((a, b) => (a < b ? 1 : -1))
-    .slice(0, limit)
     .map((date) => ({
       date,
       level: levelOn(index, habit.id, date),

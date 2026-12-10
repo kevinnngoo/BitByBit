@@ -53,7 +53,9 @@ function EntryForm({ target, onClose, state, today }: { target: EntryDialogTarge
   const draftAmounts = { quantity: num(quantity), durationMinutes: num(minutes) };
   const others = state.entries.filter((e) => e.habitId === habit.id && e.date === date && e.id !== entry?.id);
   const counts: CreditLevel = chosen ?? suggestedCounts(habit, others, draftAmounts);
-  const invalidNumber = [draftAmounts.quantity, draftAmounts.durationMinutes].some((n) => n !== undefined && (!Number.isFinite(n) || n <= 0));
+  const invalidNumber =
+    (draftAmounts.quantity !== undefined && (!Number.isFinite(draftAmounts.quantity) || draftAmounts.quantity <= 0 || draftAmounts.quantity > 100_000)) ||
+    (draftAmounts.durationMinutes !== undefined && (!Number.isFinite(draftAmounts.durationMinutes) || draftAmounts.durationMinutes < 1 || draftAmounts.durationMinutes > 1440));
   const empty = !title.trim() && !detail.trim() && !note.trim() && draftAmounts.quantity === undefined && draftAmounts.durationMinutes === undefined;
   const validDate = date >= EARLIEST_LOG_DATE && date <= today;
   const rewarded = inCreditWindow(habit, date, today);
@@ -127,7 +129,7 @@ function EntryForm({ target, onClose, state, today }: { target: EntryDialogTarge
       <div className="grid grid-cols-2 gap-4">
         {showQuantity && (
           <Field label={unit ? `${unit[0].toUpperCase()}${unit.slice(1)}` : "Amount"} htmlFor={ids.quantity}>
-            <input id={ids.quantity} type="number" inputMode="decimal" min={0} step="any" className={inputClass} value={quantity} onChange={(e) => setQuantity(e.target.value)} />
+            <input id={ids.quantity} type="number" inputMode="decimal" min={0} max={100000} step="any" className={inputClass} value={quantity} onChange={(e) => setQuantity(e.target.value)} />
           </Field>
         )}
         {showMinutes && (
@@ -188,7 +190,7 @@ function EntryForm({ target, onClose, state, today }: { target: EntryDialogTarge
         )}
       </fieldset>
 
-      {invalidNumber && <p className="text-sm text-danger">Amounts need to be positive numbers.</p>}
+      {invalidNumber && <p className="text-sm text-danger">Amounts need to be positive numbers (minutes up to 1440).</p>}
       {!validDate && <p className="text-sm text-danger">Pick a date up to today.</p>}
 
       <div className="flex flex-wrap items-center justify-end gap-2 pt-1">

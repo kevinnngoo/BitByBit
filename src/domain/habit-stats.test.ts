@@ -112,3 +112,12 @@ describe("programming summary", () => {
     expect(programmingSummary(s, "all", TODAY).minutes).toBe(110);
   });
 });
+
+describe("journal reach", () => {
+  it("lists every day with activity, however old", () => {
+    let s = setup();
+    const id = s.habits.find((h) => h.category === "reading")!.id;
+    for (let i = 0; i < 200; i++) s = addEntry(s, { habitId: id, date: `20${String(10 + Math.floor(i / 12)).padStart(2, "0")}-${String((i % 12) + 1).padStart(2, "0")}-01`, note: `n${i}`, counts: "none" }, c);
+    expect(journalDays(s, s.habits.find((h) => h.id === id)!, TODAY)).toHaveLength(200);
+  });
+});
