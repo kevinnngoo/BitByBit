@@ -18,6 +18,7 @@ import type { LocalDate } from "@/lib/dates";
 import { useStore, useToday } from "@/store/app-store";
 import { BitCalendar } from "../calendar/bit-calendar";
 import { SessionDialog } from "../sessions/session-dialog";
+import { EntryDialog, type EntryDialogTarget } from "../journal/entry-dialog";
 import { HabitRow } from "./habit-row";
 
 function greeting(hour: number) {
@@ -37,6 +38,7 @@ export function TodayView() {
 
 function Today({ state, today, hour }: { state: AppState; today: LocalDate; hour: number }) {
   const [sessionOpen, setSessionOpen] = useState(false);
+  const [entryTarget, setEntryTarget] = useState<EntryDialogTarget | null>(null);
   const ctx: ProgressContext = useMemo(
     () => ({ index: indexCompletions(effectiveCompletions(state)), today, weekStartsOn: state.profile.weekStartsOn }),
     [state, today],
@@ -89,6 +91,8 @@ function Today({ state, today, hour }: { state: AppState; today: LocalDate; hour
                 habit={h}
                 ctx={ctx}
                 date={today}
+                hasEntries={state.entries.some((e) => e.habitId === h.id && e.date === today)}
+                onAddDetails={h.track === "coding" ? undefined : (noteOnly) => setEntryTarget({ habit: h, date: today, noteOnly })}
                 extra={
                   h.track === "coding" ? (
                     <Button variant="secondary" size="sm" className="h-10" onClick={() => setSessionOpen(true)} aria-label="Log a coding session">
@@ -141,6 +145,7 @@ function Today({ state, today, hour }: { state: AppState; today: LocalDate; hour
       </div>
 
       <SessionDialog open={sessionOpen} onClose={() => setSessionOpen(false)} state={state} today={today} />
+      <EntryDialog target={entryTarget} onClose={() => setEntryTarget(null)} state={state} today={today} />
     </div>
   );
 }

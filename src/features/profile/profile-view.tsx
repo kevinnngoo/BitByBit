@@ -309,7 +309,9 @@ function HabitItem({
       <HabitIcon icon={habit.icon} color={habit.color} className={archived ? "opacity-60" : undefined} />
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-2 font-medium">
-          {habit.name}
+          <Link href={`/habit?id=${encodeURIComponent(habit.id)}`} className="hover:underline">
+            {habit.name}
+          </Link>
           {habit.isExample && <Pill>Example</Pill>}
         </p>
         <p className="truncate text-xs text-faint">
