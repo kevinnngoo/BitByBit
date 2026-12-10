@@ -45,7 +45,8 @@ export function StaleAssetRecovery() {
   useEffect(() => {
     const onError = (e: Event) => {
       const el = e.target;
-      const url = el instanceof HTMLScriptElement ? el.src : el instanceof HTMLLinkElement ? el.href : "";
+      // Only code the page needs now: a failed preload/prefetch hint isn't worth interrupting someone for.
+      const url = el instanceof HTMLScriptElement ? el.src : el instanceof HTMLLinkElement && el.rel === "stylesheet" ? el.href : "";
       if (!url || !isAppCodeUrl(url, window.location.origin)) return;
       // Already reloaded a moment ago (or offline): show a way out rather than a blank screen.
       if (!reloadForNewVersion()) setStuck(true);

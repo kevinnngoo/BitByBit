@@ -5,7 +5,7 @@ Supabase, and local-first state with one JSON document per user. Production was 
 no account data was changed.
 
 **Status (branch `fix/phase1-stability`)**
-- Fixed: P0-1 (account isolation), P1-1 (error screen), P1-4 (import), P1-5 (size warning and limit message), P2-8 (docs).
+- Fixed: P0-1 (account isolation, with set-aside data returned to its owner), P1-1 (error screen, and recovery when a deploy removes code an open tab needs), P1-4 (import), P1-5 (size warning and limit message), P2-8 (docs).
 - Partly fixed: P2-5. Anti-framing and baseline headers are in place; a script CSP is still open.
 - Waiting on owner decisions: P0-2 and P1-6 through P1-9.
 

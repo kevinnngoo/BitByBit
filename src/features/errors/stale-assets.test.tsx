@@ -55,4 +55,22 @@ describe("recovering when app code is missing after a deploy", () => {
     expect(reload).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("alert").textContent).toMatch(/couldn't load/);
   });
+
+  it("ignores failed preload hints, so an open tab never reloads before code is actually needed", () => {
+    render(<StaleAssetRecovery />);
+    for (const rel of ["preload", "modulepreload", "prefetch"]) {
+      const l = document.createElement("link");
+      l.rel = rel;
+      l.href = "http://localhost:3000/_next/static/chunks/later.js";
+      document.head.appendChild(l);
+      l.dispatchEvent(new Event("error"));
+    }
+    expect(reload).not.toHaveBeenCalled();
+    const css = document.createElement("link");
+    css.rel = "stylesheet";
+    css.href = "http://localhost:3000/_next/static/chunks/page.css";
+    document.head.appendChild(css);
+    css.dispatchEvent(new Event("error"));
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
 });
