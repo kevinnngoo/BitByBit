@@ -21,6 +21,8 @@ export function mergeStates(local: AppState, remote: AppState): AppState {
     completions: dedupeCompletions([...remote.completions, ...local.completions]),
     attempts: unionById(remote.attempts, local.attempts, pickAttempt),
     sessions: unionById(remote.sessions, local.sessions, (r) => r),
+    entries: unionById(remote.entries, local.entries, (r) => r),
+    tombstones: [...remote.tombstones, ...local.tombstones],
     reports: unionById(remote.reports, local.reports, (r) => r),
     ...(local.timer ?? remote.timer ? { timer: local.timer ?? remote.timer } : {}),
   };

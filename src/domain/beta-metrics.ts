@@ -35,7 +35,7 @@ export function metricEventsFor(state: AppState, today: LocalDate, installed: bo
 
   const doneToday = (kind: "daily" | "practice") => state.attempts.some((a) => a.kind === kind && a.date === today && a.completedAt);
   if (doneToday("daily")) events.push("daily_challenge_done");
-  if (state.completions.some((c) => c.date === today && c.source === "manual")) events.push("habit_logged");
+  if (state.completions.some((c) => c.date === today && c.source === "manual") || state.entries.some((e) => e.date === today)) events.push("habit_logged");
   if (doneToday("practice")) events.push("practice_done");
   if (state.sessions.some((s) => s.date === today)) events.push("session_logged");
   return events;

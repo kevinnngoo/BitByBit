@@ -70,9 +70,27 @@ export function userTimeZone(state: AppState): string {
   return isValidTimeZone(state.profile.timeZone) ? state.profile.timeZone : deviceTimeZone();
 }
 
+const DEVICE_ID_KEY = "bitbybit:device-id";
+let deviceIdCache: string | null = null;
+
+/** A random id for this browser, kept outside the synced state. Only used to break ties between edits. */
+function deviceId(): string {
+  if (deviceIdCache) return deviceIdCache;
+  try {
+    deviceIdCache = window.localStorage.getItem(DEVICE_ID_KEY);
+    if (!deviceIdCache) {
+      deviceIdCache = newId();
+      window.localStorage.setItem(DEVICE_ID_KEY, deviceIdCache);
+    }
+  } catch {
+    deviceIdCache = newId();
+  }
+  return deviceIdCache;
+}
+
 export function actionContext(state: AppState): ActionContext {
   const now = new Date();
-  return { now: now.toISOString(), today: localDateInZone(userTimeZone(state), now), newId };
+  return { now: now.toISOString(), today: localDateInZone(userTimeZone(state), now), newId, deviceId: deviceId() };
 }
 
 type ChangeListener = (state: AppState) => void;

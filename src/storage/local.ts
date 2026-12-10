@@ -30,7 +30,40 @@ const MIGRATIONS: Record<number, Migration> = {
   // v1 → v2 adds languages; every v1 value is already valid. Bumping the version
   // makes older app versions treat v2 data as "newer" instead of overwriting it.
   1: (raw) => ({ ...raw, version: 2 }),
+  2: migrateV2toV3,
 };
+
+type Rec = Record<string, unknown>;
+const LEVEL_RANK: Record<string, number> = { none: 0, minimum: 1, full: 2 };
+
+/**
+ * v2 → v3: journal entries and tombstones, sync metadata on habits/completions/sessions, and session
+ * credit moved from stored `session` completions onto the sessions themselves (same derived level).
+ */
+function migrateV2toV3(raw: Rec): Rec {
+  const legacy = (r: Rec, updatedAt: unknown) => ({ ...r, rev: 1, updatedAt, editedBy: "legacy" });
+  const completions = Array.isArray(raw.completions) ? (raw.completions as Rec[]) : [];
+  const sessionLevel = new Map<string, string>();
+  for (const c of completions) {
+    if (c.source !== "session") continue;
+    const prev = sessionLevel.get(c.date as string);
+    if (!prev || LEVEL_RANK[c.level as string] > LEVEL_RANK[prev]) sessionLevel.set(c.date as string, c.level as string);
+  }
+  const sessions = (Array.isArray(raw.sessions) ? (raw.sessions as Rec[]) : []).map((x) => {
+    const credit = sessionLevel.get(x.date as string) ?? "none";
+    // A session alone counts as Min; reaching the full minutes is worked out from the day's total.
+    return { ...legacy(x, x.createdAt), counts: "minimum", credit };
+  });
+  return {
+    ...raw,
+    version: 3,
+    habits: (Array.isArray(raw.habits) ? (raw.habits as Rec[]) : []).map((h) => legacy(h, h.createdAt)),
+    completions: completions.filter((c) => c.source !== "session").map((c) => legacy(c, c.updatedAt ?? c.createdAt)),
+    sessions,
+    entries: [],
+    tombstones: [],
+  };
+}
 
 function migrate(raw: Record<string, unknown>, target: number): Record<string, unknown> | null {
   let current = raw;

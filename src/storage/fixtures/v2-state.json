@@ -1,0 +1,228 @@
+{
+  "version": 2,
+  "profile": {
+    "timeZone": "America/New_York",
+    "weekStartsOn": 1,
+    "onboardingCompleted": true,
+    "language": "java",
+    "learningTopics": [],
+    "dailyMinutes": 30,
+    "theme": "system",
+    "createdAt": "2026-12-01T12:00:00.000Z",
+    "displayName": "Kevin"
+  },
+  "habits": [
+    {
+      "id": "id-1",
+      "archived": false,
+      "isExample": false,
+      "createdAt": "2026-12-01T12:00:00.000Z",
+      "createdOn": "2026-12-01",
+      "scheduleHistory": [
+        {
+          "effectiveFrom": "2026-12-01",
+          "schedule": {
+            "kind": "weeklyTarget",
+            "timesPerWeek": 5
+          }
+        }
+      ],
+      "name": "Coding",
+      "category": "coding",
+      "track": "coding",
+      "icon": "code",
+      "color": "teal",
+      "identity": "I am becoming a better software engineer.",
+      "minimumGoal": {
+        "label": "Complete the daily coding challenge"
+      },
+      "fullGoal": {
+        "label": "Code for 30 minutes",
+        "amount": 30
+      },
+      "unit": "minutes"
+    },
+    {
+      "id": "id-2",
+      "archived": false,
+      "isExample": true,
+      "createdAt": "2026-12-01T12:00:00.000Z",
+      "createdOn": "2026-12-01",
+      "scheduleHistory": [
+        {
+          "effectiveFrom": "2026-12-01",
+          "schedule": {
+            "kind": "weeklyTarget",
+            "timesPerWeek": 3
+          }
+        }
+      ],
+      "name": "Workout",
+      "category": "fitness",
+      "icon": "dumbbell",
+      "color": "amber",
+      "identity": "I am becoming a stronger and healthier person.",
+      "minimumGoal": {
+        "label": "Complete a short planned workout"
+      },
+      "fullGoal": {
+        "label": "Complete a full workout"
+      }
+    },
+    {
+      "id": "id-3",
+      "archived": false,
+      "isExample": true,
+      "createdAt": "2026-12-01T12:00:00.000Z",
+      "createdOn": "2026-12-01",
+      "scheduleHistory": [
+        {
+          "effectiveFrom": "2026-12-01",
+          "schedule": {
+            "kind": "daily"
+          }
+        }
+      ],
+      "name": "Reading",
+      "category": "reading",
+      "icon": "book",
+      "color": "violet",
+      "identity": "I am becoming a consistent reader.",
+      "minimumGoal": {
+        "label": "Read two pages",
+        "amount": 2
+      },
+      "fullGoal": {
+        "label": "Read twenty pages",
+        "amount": 20
+      },
+      "unit": "pages"
+    }
+  ],
+  "completions": [
+    {
+      "id": "id-4",
+      "habitId": "id-1",
+      "date": "2026-12-01",
+      "level": "minimum",
+      "source": "challenge",
+      "createdAt": "2026-12-01T12:00:00.000Z",
+      "updatedAt": "2026-12-01T12:00:00.000Z"
+    },
+    {
+      "id": "id-5",
+      "habitId": "id-3",
+      "date": "2026-12-01",
+      "level": "full",
+      "source": "manual",
+      "createdAt": "2026-12-01T12:00:00.000Z",
+      "updatedAt": "2026-12-01T12:00:00.000Z"
+    },
+    {
+      "id": "id-6",
+      "habitId": "id-2",
+      "date": "2026-12-02",
+      "level": "minimum",
+      "source": "manual",
+      "createdAt": "2026-12-02T12:00:00.000Z",
+      "updatedAt": "2026-12-02T12:00:00.000Z"
+    },
+    {
+      "id": "id-8",
+      "habitId": "id-1",
+      "date": "2026-12-02",
+      "level": "full",
+      "source": "session",
+      "quantity": 50,
+      "createdAt": "2026-12-02T12:00:00.000Z",
+      "updatedAt": "2026-12-02T12:00:00.000Z"
+    },
+    {
+      "id": "id-11",
+      "habitId": "id-1",
+      "date": "2026-12-03",
+      "level": "minimum",
+      "source": "session",
+      "quantity": 10,
+      "createdAt": "2026-12-03T12:00:00.000Z",
+      "updatedAt": "2026-12-03T12:00:00.000Z"
+    }
+  ],
+  "attempts": [
+    {
+      "id": "daily:java:2026-12-01",
+      "kind": "daily",
+      "date": "2026-12-01",
+      "language": "java",
+      "questionIds": [
+        "java-for-sum",
+        "java-super-call",
+        "java-double-from-int-division",
+        "java-scanner-next-token",
+        "java-array-length-blank"
+      ],
+      "answers": [
+        {
+          "questionId": "java-for-sum",
+          "selectedOptionId": "a",
+          "correct": false,
+          "answeredAt": "2026-12-01T12:00:00.000Z"
+        },
+        {
+          "questionId": "java-super-call",
+          "selectedOptionId": "a",
+          "correct": false,
+          "answeredAt": "2026-12-01T12:00:00.000Z"
+        },
+        {
+          "questionId": "java-double-from-int-division",
+          "selectedOptionId": "a",
+          "correct": false,
+          "answeredAt": "2026-12-01T12:00:00.000Z"
+        },
+        {
+          "questionId": "java-scanner-next-token",
+          "selectedOptionId": "a",
+          "correct": false,
+          "answeredAt": "2026-12-01T12:00:00.000Z"
+        },
+        {
+          "questionId": "java-array-length-blank",
+          "selectedOptionId": "a",
+          "correct": false,
+          "answeredAt": "2026-12-01T12:00:00.000Z"
+        }
+      ],
+      "startedAt": "2026-12-01T12:00:00.000Z",
+      "contentVersion": 1,
+      "completedAt": "2026-12-01T12:00:00.000Z"
+    }
+  ],
+  "sessions": [
+    {
+      "date": "2026-12-02",
+      "durationMinutes": 20,
+      "activity": "project",
+      "project": "BitByBit",
+      "notes": "Sync work",
+      "id": "id-7",
+      "createdAt": "2026-12-02T12:00:00.000Z"
+    },
+    {
+      "date": "2026-12-02",
+      "durationMinutes": 30,
+      "activity": "tutorial",
+      "topic": "Streams",
+      "id": "id-9",
+      "createdAt": "2026-12-02T12:00:00.000Z"
+    },
+    {
+      "date": "2026-12-03",
+      "durationMinutes": 10,
+      "activity": "docs",
+      "id": "id-10",
+      "createdAt": "2026-12-03T12:00:00.000Z"
+    }
+  ],
+  "reports": []
+}

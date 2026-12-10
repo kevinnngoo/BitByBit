@@ -1,12 +1,13 @@
 import type { LocalDate } from "@/lib/dates";
 import type { ActionContext } from "./state";
+import type { EffectiveCompletion } from "./credit";
 import type { Completion, CompletionLevel, Habit, Schedule } from "./types";
 
 let counter = 0;
 export const newId = () => `id-${++counter}`;
 
 export function ctxFor(today: LocalDate, time = "12:00:00"): ActionContext {
-  return { today, now: `${today}T${time}.000Z`, newId };
+  return { today, now: `${today}T${time}.000Z`, newId, deviceId: "test-device" };
 }
 
 export function makeHabit(overrides: Partial<Habit> & { schedule?: Schedule } = {}): Habit {
@@ -29,7 +30,12 @@ export function makeHabit(overrides: Partial<Habit> & { schedule?: Schedule } = 
   };
 }
 
-export function done(habitId: string, date: LocalDate, level: CompletionLevel = "minimum", source: Completion["source"] = "manual"): Completion {
+export function done<S extends EffectiveCompletion["source"] = "manual">(
+  habitId: string,
+  date: LocalDate,
+  level: CompletionLevel = "minimum",
+  source: S = "manual" as S,
+): S extends Completion["source"] ? Completion : EffectiveCompletion {
   return {
     id: `${habitId}-${date}-${source}`,
     habitId,
@@ -38,5 +44,5 @@ export function done(habitId: string, date: LocalDate, level: CompletionLevel = 
     source,
     createdAt: `${date}T12:00:00.000Z`,
     updatedAt: `${date}T12:00:00.000Z`,
-  };
+  } as never;
 }

@@ -1,4 +1,5 @@
 import { addDays, eachDay, startOfWeek, type LocalDate, type Weekday } from "@/lib/dates";
+import { effectiveCompletions } from "@/domain/credit";
 import { indexCompletions } from "@/domain/completions";
 import { dayStatus, type ProgressContext } from "@/domain/progress";
 import type { AppState, CompletionLevel, Habit } from "@/domain/types";
@@ -44,14 +45,16 @@ export function intensityFor(bits: number): CalendarDay["intensity"] {
 }
 
 export function buildCalendar(params: {
-  state: Pick<AppState, "completions">;
+  state: Pick<AppState, "completions"> & Partial<Pick<AppState, "sessions" | "entries">>;
   habits: Habit[];
   today: LocalDate;
   weekStartsOn: Weekday;
   weeks: number;
 }): CalendarWeek[] {
   const { habits, today, weekStartsOn, weeks } = params;
-  const ctx: ProgressContext = { index: indexCompletions(params.state.completions), today, weekStartsOn };
+  const ctx: ProgressContext = { index: indexCompletions(
+      effectiveCompletions({ habits, completions: params.state.completions, sessions: params.state.sessions ?? [], entries: params.state.entries ?? [] }),
+    ), today, weekStartsOn };
   const lastWeekStart = startOfWeek(today, weekStartsOn);
   const firstWeekStart = addDays(lastWeekStart, -7 * (weeks - 1));
 

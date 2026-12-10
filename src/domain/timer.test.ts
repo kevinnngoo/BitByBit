@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { effectiveCompletions } from "./credit";
 import { indexCompletions, levelOn } from "./completions";
 import { codingHabit, completeOnboarding, createInitialState } from "./state";
 import { newId } from "./test-helpers";
 import { cancelTimer, elapsedMs, finishTimer, pauseTimer, resumeTimer, startTimer } from "./timer";
 import type { ActionContext } from "./state";
 
-const at = (iso: string, today = iso.slice(0, 10)): ActionContext => ({ now: iso, today, newId });
+const at = (iso: string, today = iso.slice(0, 10)): ActionContext => ({ now: iso, today, newId, deviceId: "test-device" });
 
 function base() {
   const c = at("2026-11-25T09:00:00.000Z");
@@ -39,7 +40,7 @@ describe("focus timer", () => {
     expect(s.sessions).toEqual([
       expect.objectContaining({ date: "2026-11-25", durationMinutes: 46, project: "TradeOps", notes: "Wrote order matching tests" }),
     ]);
-    expect(levelOn(indexCompletions(s.completions), codingHabit(s)!.id, "2026-11-25")).toBe("full");
+    expect(levelOn(indexCompletions(effectiveCompletions(s)), codingHabit(s)!.id, "2026-11-25")).toBe("full");
   });
 
   it("discards accidental sub-30-second timers and supports cancel", () => {

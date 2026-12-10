@@ -21,6 +21,7 @@ import {
   type ChallengeAttempt,
   type CodingSession,
   type CompletionLevel,
+  type CreditLevel,
   type Goal,
   type Habit,
   type HabitCategory,
@@ -39,6 +40,8 @@ export interface ActionContext {
   now: string; //     ISO instant
   today: LocalDate; // user's local date
   newId: () => string;
+  /** Random id of this device (stored outside the synced state); breaks ties between concurrent edits. */
+  deviceId: string;
 }
 
 /** How far back activity can be logged after the fact. */
@@ -61,6 +64,8 @@ export function createInitialState(now: string, timeZone: string): AppState {
     completions: [],
     attempts: [],
     sessions: [],
+    entries: [],
+    tombstones: [],
     reports: [],
   };
 }
@@ -400,38 +405,41 @@ export interface SessionDraft {
 
 export function addSession(state: AppState, draft: SessionDraft, ctx: ActionContext): AppState {
   if (draft.date > ctx.today || diffDays(draft.date, ctx.today) > BACKFILL_DAYS) return state;
-  const session: CodingSession = { ...draft, id: ctx.newId(), createdAt: ctx.now };
-  return syncSessionCompletion({ ...state, sessions: [...state.sessions, session] }, draft.date, ctx);
+  const session: CodingSession = {
+    ...draft,
+    id: ctx.newId(),
+    counts: "minimum",
+    credit: "none",
+    createdAt: ctx.now,
+    rev: 1,
+    updatedAt: ctx.now,
+    editedBy: ctx.deviceId,
+  };
+  return creditSessionDay({ ...state, sessions: [...state.sessions, session] }, draft.date, ctx);
 }
 
 export function deleteSession(state: AppState, sessionId: string, ctx: ActionContext): AppState {
   const session = state.sessions.find((s) => s.id === sessionId);
   if (!session) return state;
-  return syncSessionCompletion(
+  return creditSessionDay(
     { ...state, sessions: state.sessions.filter((s) => s.id !== sessionId) },
     session.date,
     ctx,
   );
 }
 
-/** Sessions on a date add up; reaching the full-goal minutes upgrades the coding habit to full. */
-function syncSessionCompletion(state: AppState, date: LocalDate, ctx: ActionContext): AppState {
+/** Sessions on a date add up; reaching the full-goal minutes earns full credit for the day. */
+function creditSessionDay(state: AppState, date: LocalDate, ctx: ActionContext): AppState {
   const habit = codingHabit(state);
-  if (!habit || date < habit.createdOn) return state;
-  const minutes = state.sessions.filter((s) => s.date === date).reduce((sum, s) => sum + s.durationMinutes, 0);
-  const threshold = habit.fullGoal?.amount ?? 45;
-  const level: CompletionLevel | null = minutes === 0 ? null : minutes >= threshold ? "full" : "minimum";
+  const day = state.sessions.filter((s) => s.date === date);
+  const minutes = day.reduce((sum, s) => sum + s.durationMinutes, 0);
+  const threshold = habit?.fullGoal?.amount ?? 45;
+  const level: CreditLevel = !habit || date < habit.createdOn || minutes === 0 ? "none" : minutes >= threshold ? "full" : "minimum";
   return {
     ...state,
-    completions: upsertCompletion(state.completions, {
-      habitId: habit.id,
-      date,
-      source: "session",
-      level,
-      quantity: minutes,
-      now: ctx.now,
-      newId: ctx.newId,
-    }),
+    sessions: state.sessions.map((s) =>
+      s.date !== date || s.credit === level ? s : { ...s, credit: level, rev: (s.rev ?? 0) + 1, updatedAt: ctx.now, editedBy: ctx.deviceId },
+    ),
   };
 }
 

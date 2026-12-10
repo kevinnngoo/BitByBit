@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { effectiveCompletions } from "./credit";
 import { QUESTIONS, getQuestion } from "@/content/bank";
 import { addDays } from "@/lib/dates";
 import { attemptScore, mistakeQuestionIds, optionOrder, selectQuestions, topicPerformance } from "./challenge";
@@ -70,7 +71,7 @@ describe("daily challenge", () => {
     expect(attemptScore(done)).toEqual({ correct: 3, total: 5 });
 
     const coding = codingHabit(s)!;
-    expect(levelOn(indexCompletions(s.completions), coding.id, TODAY)).toBe("minimum");
+    expect(levelOn(indexCompletions(effectiveCompletions(s)), coding.id, TODAY)).toBe("minimum");
     expect(computeXp(s)).toMatchObject({
       challenges: XP_RULES.dailyChallengeComplete + 3 * XP_RULES.perCorrectAnswer,
       habits: XP_RULES.habitMinimum,
@@ -185,7 +186,7 @@ describe("coding sessions", () => {
   it("sum up per day and reach full at the goal; deleting downgrades", () => {
     let s = onboarded();
     const coding = codingHabit(s)!;
-    const level = () => levelOn(indexCompletions(s.completions), coding.id, TODAY);
+    const level = () => levelOn(indexCompletions(effectiveCompletions(s)), coding.id, TODAY);
     const c = ctxFor(TODAY);
 
     s = addSession(s, { date: TODAY, durationMinutes: 20, activity: "project" }, c);

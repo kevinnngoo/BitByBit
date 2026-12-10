@@ -13,7 +13,7 @@ import { cn } from "@/lib/cn";
 import { dispatch } from "@/store/app-store";
 import { DAY_STATE_LABEL, DayGlyph } from "../calendar/day-glyph";
 
-const SOURCE_LABEL = { challenge: "daily challenge", session: "coding session", manual: "you" } as const;
+const SOURCE_LABEL = { challenge: "daily challenge", session: "coding session", entry: "journal entry", manual: "you" } as const;
 
 export function HabitRow({ habit, ctx, date, extra }: { habit: Habit; ctx: ProgressContext; date: LocalDate; extra?: React.ReactNode }) {
   const status = dayStatus(habit, date, ctx);

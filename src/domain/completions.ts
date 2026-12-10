@@ -1,4 +1,5 @@
 import type { LocalDate } from "@/lib/dates";
+import type { EffectiveCompletion } from "./credit";
 import type { Completion, CompletionLevel, CompletionSource } from "./types";
 
 const LEVEL_RANK: Record<CompletionLevel, number> = { minimum: 1, full: 2 };
@@ -13,11 +14,11 @@ export function maxLevel(
 }
 
 /** Index completions by `habitId|date` for fast lookups. */
-export type CompletionIndex = Map<string, Completion[]>;
+export type CompletionIndex = Map<string, EffectiveCompletion[]>;
 
 const key = (habitId: string, date: LocalDate) => `${habitId}|${date}`;
 
-export function indexCompletions(completions: readonly Completion[]): CompletionIndex {
+export function indexCompletions(completions: readonly EffectiveCompletion[]): CompletionIndex {
   const index: CompletionIndex = new Map();
   for (const c of completions) {
     const k = key(c.habitId, c.date);
@@ -35,7 +36,7 @@ export function levelOn(index: CompletionIndex, habitId: string, date: LocalDate
   return level;
 }
 
-export function completionsOn(index: CompletionIndex, habitId: string, date: LocalDate): Completion[] {
+export function completionsOn(index: CompletionIndex, habitId: string, date: LocalDate): EffectiveCompletion[] {
   return index.get(key(habitId, date)) ?? [];
 }
 

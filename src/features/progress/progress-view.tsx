@@ -1,6 +1,7 @@
 "use client";
 
 import { Flame, Info, Lock } from "lucide-react";
+import { effectiveCompletions } from "@/domain/credit";
 import { QUESTIONS } from "@/content/bank";
 import { computeAchievements, weeklyRecap, type Achievement } from "@/domain/achievements";
 import { useMemo, useState } from "react";
@@ -33,8 +34,8 @@ function Progress({ state, today }: { state: AppState; today: LocalDate }) {
   const [filter, setFilter] = useState<string>("all");
   const [selected, setSelected] = useState<LocalDate>(today);
   const ctx: ProgressContext = useMemo(
-    () => ({ index: indexCompletions(state.completions), today, weekStartsOn: state.profile.weekStartsOn }),
-    [state.completions, today, state.profile.weekStartsOn],
+    () => ({ index: indexCompletions(effectiveCompletions(state)), today, weekStartsOn: state.profile.weekStartsOn }),
+    [state, today],
   );
   const habits = state.habits;
   const shown = filter === "all" ? habits : habits.filter((h) => h.id === filter);

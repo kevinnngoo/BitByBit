@@ -1,6 +1,7 @@
 "use client";
 
 import { languageName } from "@/content/languages";
+import { effectiveCompletions } from "@/domain/credit";
 import { ArrowRight, Clock, Code, Timer } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -37,8 +38,8 @@ export function TodayView() {
 function Today({ state, today, hour }: { state: AppState; today: LocalDate; hour: number }) {
   const [sessionOpen, setSessionOpen] = useState(false);
   const ctx: ProgressContext = useMemo(
-    () => ({ index: indexCompletions(state.completions), today, weekStartsOn: state.profile.weekStartsOn }),
-    [state.completions, today, state.profile.weekStartsOn],
+    () => ({ index: indexCompletions(effectiveCompletions(state)), today, weekStartsOn: state.profile.weekStartsOn }),
+    [state, today],
   );
 
   const active = state.habits.filter((h) => !h.archived);
@@ -133,7 +134,7 @@ function Today({ state, today, hour }: { state: AppState; today: LocalDate; hour
           <Stat label="Streak" value={streak ? String(streak.current) : "—"} hint={streak?.unit === "week" ? "weeks in a row" : "planned days in a row"} pixel />
           <Stat label="Consistency" value={overall.ratio === null ? "—" : `${Math.round(overall.ratio * 100)}%`} hint="last 28 days" />
           <div className="col-span-2 border-t border-line pt-3">
-            <Stat label="Total bits" value={String(state.completions.length ? new Set(state.completions.map((c) => `${c.habitId}|${c.date}`)).size : 0)} hint="habit-days done" />
+            <Stat label="Total bits" value={String(new Set(effectiveCompletions(state).map((c) => `${c.habitId}|${c.date}`)).size)} hint="habit-days done" />
           </div>
         </section>
       </aside>

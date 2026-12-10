@@ -1,5 +1,6 @@
 import type { LocalDate } from "@/lib/dates";
 import { indexCompletions, levelOn } from "./completions";
+import { effectiveCompletions } from "./credit";
 import type { AppState } from "./types";
 
 /**
@@ -26,7 +27,7 @@ export interface XpBreakdown {
   total: number;
 }
 
-export function computeXp(state: Pick<AppState, "attempts" | "completions">): XpBreakdown {
+export function computeXp(state: Pick<AppState, "attempts" | "completions" | "habits" | "sessions" | "entries">): XpBreakdown {
   let challenges = 0;
   let practice = 0;
   const practicePerDay = new Map<LocalDate, number>();
@@ -50,9 +51,10 @@ export function computeXp(state: Pick<AppState, "attempts" | "completions">): Xp
   }
 
   let habits = 0;
-  const index = indexCompletions(state.completions);
+  const completions = effectiveCompletions(state);
+  const index = indexCompletions(completions);
   const counted = new Set<string>();
-  for (const c of state.completions) {
+  for (const c of completions) {
     const key = `${c.habitId}|${c.date}`;
     if (counted.has(key)) continue;
     counted.add(key);

@@ -59,6 +59,21 @@ export const HABIT_ICONS = [
 export const habitIconSchema = z.enum(HABIT_ICONS);
 export type HabitIcon = z.infer<typeof habitIconSchema>;
 
+/**
+ * Sync metadata on records that can be edited or deleted. `rev` is a per-record logical counter (the
+ * merge orders by it, not by clocks); `updatedAt` and `editedBy` only break ties. Optional so records
+ * created by older versions still parse; the v3 migration fills them in.
+ */
+export const versionMetaSchema = z.object({
+  rev: z.number().int().nonnegative().optional(),
+  updatedAt: isoSchema.optional(),
+  editedBy: z.string().max(100).optional(),
+});
+export type VersionMeta = z.infer<typeof versionMetaSchema>;
+
+export const creditLevelSchema = z.enum(["none", "minimum", "full"]);
+export type CreditLevel = z.infer<typeof creditLevelSchema>;
+
 export const habitSchema = z.object({
   id: idSchema,
   name: z.string().min(1).max(60),
@@ -78,13 +93,15 @@ export const habitSchema = z.object({
   notes: z.string().max(1000).optional(),
   createdAt: isoSchema,
   createdOn: localDateSchema,
+  ...versionMetaSchema.shape,
 });
 export type Habit = z.infer<typeof habitSchema>;
 
 export const completionLevelSchema = z.enum(["minimum", "full"]);
 export type CompletionLevel = z.infer<typeof completionLevelSchema>;
 
-export const completionSourceSchema = z.enum(["manual", "challenge", "session"]);
+/** Stored sources. Entry and session credit live on those records (see `credit.ts`). */
+export const completionSourceSchema = z.enum(["manual", "challenge"]);
 export type CompletionSource = z.infer<typeof completionSourceSchema>;
 
 /** At most one completion per (habit, date, source). The effective level is the max. */
@@ -98,6 +115,8 @@ export const completionSchema = z.object({
   note: z.string().max(500).optional(),
   createdAt: isoSchema,
   updatedAt: isoSchema,
+  rev: versionMetaSchema.shape.rev,
+  editedBy: versionMetaSchema.shape.editedBy,
 });
 export type Completion = z.infer<typeof completionSchema>;
 
@@ -141,9 +160,49 @@ export const codingSessionSchema = z.object({
   project: z.string().max(80).optional(),
   topic: z.string().max(80).optional(),
   notes: z.string().max(1000).optional(),
+  language: languageSchema.optional(),
+  /** What the user said this session counts as; credit is the level it earned (frozen after the window). */
+  counts: creditLevelSchema.optional(),
+  credit: creditLevelSchema.optional(),
   createdAt: isoSchema,
+  ...versionMetaSchema.shape,
 });
 export type CodingSession = z.infer<typeof codingSessionSchema>;
+
+/** A journal entry: optional detail about doing a habit on a day. Several per day are allowed. */
+export const habitEntrySchema = z.object({
+  id: idSchema,
+  habitId: idSchema,
+  date: localDateSchema,
+  quantity: z.number().nonnegative().max(100_000).optional(),
+  durationMinutes: z.number().int().min(1).max(24 * 60).optional(),
+  /** Reading: book · fitness: workout type · custom: label. */
+  title: z.string().max(80).optional(),
+  /** Reading: chapter or section. */
+  detail: z.string().max(80).optional(),
+  note: z.string().max(1000).optional(),
+  counts: creditLevelSchema,
+  credit: creditLevelSchema,
+  createdAt: isoSchema,
+  rev: z.number().int().positive(),
+  updatedAt: isoSchema,
+  editedBy: z.string().min(1).max(100),
+});
+export type HabitEntry = z.infer<typeof habitEntrySchema>;
+
+export const tombstoneKindSchema = z.enum(["entry", "session", "habit", "completion"]);
+export type TombstoneKind = z.infer<typeof tombstoneKindSchema>;
+
+/** Marks a deleted record so the deletion syncs instead of the record reappearing. */
+export const tombstoneSchema = z.object({
+  kind: tombstoneKindSchema,
+  /** Record id, or `habitId|date|source` for completions. */
+  key: z.string().min(1).max(220),
+  rev: z.number().int().nonnegative(),
+  deletedAt: isoSchema,
+  editedBy: z.string().max(100),
+});
+export type Tombstone = z.infer<typeof tombstoneSchema>;
 
 export const CAREER_GOALS = [
   "first-job", "better-job", "interviews", "school", "level-up", "curious",
@@ -195,7 +254,7 @@ export const focusTimerSchema = z.object({
 export type FocusTimer = z.infer<typeof focusTimerSchema>;
 
 /** v2: languages beyond Java. v1 data is valid v2 data (the migration is a no-op). */
-export const STATE_VERSION = 2 as const;
+export const STATE_VERSION = 3 as const;
 
 export const appStateSchema = z.object({
   version: z.literal(STATE_VERSION),
@@ -204,6 +263,8 @@ export const appStateSchema = z.object({
   completions: z.array(completionSchema),
   attempts: z.array(challengeAttemptSchema),
   sessions: z.array(codingSessionSchema),
+  entries: z.array(habitEntrySchema),
+  tombstones: z.array(tombstoneSchema),
   reports: z.array(questionReportSchema),
   /** Optional so state saved before the timer existed still loads unchanged. */
   timer: focusTimerSchema.optional(),
