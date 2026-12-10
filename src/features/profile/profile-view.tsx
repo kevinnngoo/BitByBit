@@ -89,7 +89,7 @@ function Profile({ state }: { state: AppState }) {
         <Card className="p-0">
           <ul className="divide-y divide-line">
             {active.map((h) => (
-              <HabitItem key={h.id} habit={h} onEdit={() => setEditing(h)} onArchive={() => dispatch((s) => setHabitArchived(s, h.id, true))} onDelete={() => setDeleting(h)} />
+              <HabitItem key={h.id} habit={h} onEdit={() => setEditing(h)} onArchive={() => dispatch((s, c) => setHabitArchived(s, h.id, true, c))} onDelete={() => setDeleting(h)} />
             ))}
             {active.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted">No active habits. Add one to get started.</li>}
           </ul>
@@ -101,7 +101,7 @@ function Profile({ state }: { state: AppState }) {
             <Card className="p-0">
               <ul className="divide-y divide-line">
                 {archived.map((h) => (
-                  <HabitItem key={h.id} habit={h} archived onArchive={() => dispatch((s) => setHabitArchived(s, h.id, false))} onDelete={() => setDeleting(h)} />
+                  <HabitItem key={h.id} habit={h} archived onArchive={() => dispatch((s, c) => setHabitArchived(s, h.id, false, c))} onDelete={() => setDeleting(h)} />
                 ))}
               </ul>
             </Card>
@@ -246,7 +246,7 @@ function Profile({ state }: { state: AppState }) {
               variant="secondary"
               onClick={() => {
                 const id = deleting.id;
-                dispatch((s) => setHabitArchived(s, id, true));
+                dispatch((s, c) => setHabitArchived(s, id, true, c));
                 setDeleting(null);
               }}
             >
@@ -257,7 +257,7 @@ function Profile({ state }: { state: AppState }) {
             variant="danger"
             onClick={() => {
               const id = deleting!.id;
-              dispatch((s) => deleteHabit(s, id));
+              dispatch((s, c) => deleteHabit(s, id, c));
               setDeleting(null);
             }}
           >

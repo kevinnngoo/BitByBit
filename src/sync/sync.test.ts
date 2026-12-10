@@ -102,7 +102,7 @@ describe("push", () => {
     const cloud = new FakeCloud();
     const s = onboarded();
     const first = await reconcile(s, 0, cloud, parse);
-    const s2 = deleteHabit(first.state, first.state.habits[1].id);
+    const s2 = deleteHabit(first.state, first.state.habits[1].id, ctxFor("2026-11-25"));
     const r = await push(s2, first.revision, cloud, parse);
     expect(r.revision).toBe(2);
     expect((cloud.stored!.state as AppState).habits).toHaveLength(1); // deletion propagates
