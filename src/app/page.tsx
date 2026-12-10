@@ -5,6 +5,7 @@ import { getQuestion, QUESTIONS } from "@/content/bank";
 import { seededRandom } from "@/domain/challenge";
 import { PLAN } from "@/domain/plan";
 import { CodeBlock, CodeText } from "@/features/code/code-block";
+import { cloudConfigured } from "@/sync/supabase";
 
 const PREVIEW_ID = "java-string-concat-order";
 
@@ -20,9 +21,14 @@ export default function LandingPage() {
           <ButtonLink href="/pricing" variant="ghost" size="sm" className="max-sm:hidden">
             Pricing
           </ButtonLink>
-          <ButtonLink href="/today" variant="ghost" size="sm" className="max-[399px]:hidden">
+          <ButtonLink href="/today" variant="ghost" size="sm" className="max-sm:hidden">
             Open app
           </ButtonLink>
+          {cloudConfigured && (
+            <ButtonLink href="/sign-in" variant="ghost" size="sm">
+              Sign in
+            </ButtonLink>
+          )}
           <ButtonLink href="/start" size="sm">
             Start free
           </ButtonLink>
