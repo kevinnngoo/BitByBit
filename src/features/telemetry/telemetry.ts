@@ -92,7 +92,7 @@ async function sendMetrics() {
 let errorsSent = 0;
 const seen = new Set<string>();
 
-function reportError(input: { message: string; stack?: string; filename?: string }) {
+export function reportError(input: { message: string; stack?: string; filename?: string }) {
   const db = supabase();
   if (!db || !telemetryEnabled() || errorsSent >= MAX_ERRORS_PER_PAGE) return;
   const report = buildErrorReport(input, window.location.origin, window.location.pathname);
