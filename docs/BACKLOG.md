@@ -1,15 +1,19 @@
 # Backlog
 
+Prioritized findings (P0–P3) live in `docs/audit/2026-12-10-production-readiness.md`; this list tracks the rest.
+
 ## Needs the owner
-- [ ] Create a Supabase project, apply `supabase/migrations`, set env vars (see README)
-- [ ] Supabase Auth: site URL + redirect URL `https://<domain>/auth/callback`; custom SMTP before real users (built-in email is rate limited)
-- [ ] Vercel project + domain; approve first deploy
+- [x] Create a Supabase project, apply `supabase/migrations`, set env vars
+- [x] Vercel project; first deploy
+- [ ] Backups: Supabase Pro or a scheduled dump, plus a tested restore (audit P0-2)
+- [ ] Confirm Supabase Auth "Allow new users to sign up" is off during the beta
+- [ ] Own domain + custom SMTP before more testers (built-in email is rate limited)
 - [ ] Fill placeholders in /privacy and /terms; legal review
 - [ ] Name/domain/trademark check for "BitByBit"
 
 ## Next up (code)
-- [ ] Privacy-conscious product analytics (activation, D1/D7/D30), with disclosure
-- [ ] Tombstones in sync so deletions can't reappear after concurrent edits
+- [x] Privacy-conscious product analytics (beta telemetry), with disclosure
+- [x] Tombstones in sync so deletions can't reappear after concurrent edits
 - [ ] Server-validated rewards if leaderboards/social features ever exist
 - [ ] Opt-in reminders (PWA), never guilt-based
 - [ ] Questions: Java 118 → 200; Python/JS/SQL to 50+ each; difficulty preference
@@ -18,8 +22,8 @@
 
 ## Ideas / later
 - [ ] Difficulty preference and smarter selection weighting by topic standing
-- [ ] Weekly recap ("you showed up 4 of 5 planned days")
-- [ ] Achievements (First Bit, First full week, Returned after a miss)
+- [x] Weekly recap ("you showed up 4 of 5 planned days")
+- [x] Achievements (First Bit, First full week, Returned after a miss)
 - [x] Micro-journal on completions (habit pages and journal, Dec 2026)
 - [ ] Growth timeline; deeper programming analytics (project 2, Pro)
 - [ ] Tombstone cleanup after all devices have synced (design spec §5.7)
@@ -29,8 +33,8 @@
 - [ ] More languages: TypeScript, C#, C++, Go (ask users first)
 
 ## Known limitations
-- Without Supabase configured, data lives in one browser; clearing site data erases it (export exists).
-- Sync merges by record; a deletion can reappear if another device edited at the same time.
-- Sync stores one JSON document per user (fine to ~thousands of days of activity; 2 MB cap).
+- Without an account, data lives in one browser; clearing site data erases it (Profile → Export / Import).
+- Sync stores one JSON document per user (2 MB compressed cap; Profile warns from 1.2 MB). Per-record sync is planned for Project 2.
+- A credit raise and an offline edit of the same entry on two devices can still race (rare; see the audit P3).
 - Timezone is fixed at setup; Profile offers a one-tap switch when the device timezone differs.
 - A question removed from the bank in the future would leave an unfinished attempt stuck (no removals yet).

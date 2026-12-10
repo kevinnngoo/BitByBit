@@ -9,6 +9,7 @@ import { AUTH_LINK_BOOT_SCRIPT } from "@/lib/auth-link";
 import { allowIndexing } from "@/lib/indexing";
 import { ServiceWorker } from "@/features/pwa/service-worker";
 import { TelemetryBoot } from "@/features/telemetry/telemetry-boot";
+import { StaleAssetRecovery } from "@/features/errors/stale-assets";
 
 export const metadata: Metadata = {
   title: {
@@ -47,6 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <ServiceWorker />
         <TelemetryBoot />
+        <StaleAssetRecovery />
       </body>
     </html>
   );

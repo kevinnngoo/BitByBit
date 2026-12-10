@@ -1,7 +1,7 @@
 "use client";
 
 import { Archive, ArchiveRestore, Download, Monitor, Moon, Pencil, Plus, Sun, Trash2 } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { HabitIcon } from "@/components/habit-icon";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -18,6 +18,10 @@ import { AccountCard, FeedbackCard } from "../account/account-card";
 import { UsageSharing } from "../telemetry/usage-sharing";
 import { InstallCard } from "../pwa/install-card";
 import { PlanCard } from "../billing/plan-card";
+import { ImportBackup } from "./import-backup";
+import { clearSetAsideCopies } from "@/sync/engine";
+import { dataSizeWarning } from "@/storage/size";
+import { serializeState } from "@/storage/local";
 import Link from "next/link";
 
 export function ProfileView() {
@@ -53,6 +57,7 @@ function Profile({ state }: { state: AppState }) {
     URL.revokeObjectURL(url);
   }
 
+  const sizeWarning = useMemo(() => dataSizeWarning(serializeState(state).length), [state]);
   const active = state.habits.filter((h) => !h.archived);
   const archived = state.habits.filter((h) => h.archived);
 
@@ -197,8 +202,9 @@ function Profile({ state }: { state: AppState }) {
         <SectionTitle id="data-title">Your data</SectionTitle>
         <Card className="flex flex-col gap-4">
           <p className="text-sm text-muted">
-            Your progress is saved in this browser, and in your account if you&apos;re signed in. Export a copy anytime.
+            Your progress is saved in this browser, and in your account if you&apos;re signed in. Export a copy anytime, and import it here or on another device to restore it.
           </p>
+          {sizeWarning && <p className="text-sm text-muted">{sizeWarning}</p>}
           {state.reports.length > 0 && (
             <p className="text-sm text-muted">
               <Pill>{state.reports.length}</Pill> question report{state.reports.length === 1 ? "" : "s"} saved on this device.
@@ -209,6 +215,7 @@ function Profile({ state }: { state: AppState }) {
             <Button variant="secondary" onClick={exportData}>
               <Download size={16} aria-hidden="true" /> Export data (JSON)
             </Button>
+            <ImportBackup state={state} />
             <Button variant="ghost" className="text-danger hover:bg-danger-soft hover:text-danger" onClick={() => setResetOpen(true)}>
               <Trash2 size={16} aria-hidden="true" /> Erase all data
             </Button>
@@ -270,7 +277,7 @@ function Profile({ state }: { state: AppState }) {
         open={resetOpen}
         onClose={() => setResetOpen(false)}
         title="Erase all BitByBit data?"
-        description="This deletes every habit, completion, challenge, and session stored in this browser. It can't be undone. Export first if you want a copy."
+        description="This deletes every habit, completion, challenge, and session stored in this browser, including progress set aside from other accounts. It can't be undone. Export first if you want a copy."
       >
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setResetOpen(false)}>
@@ -280,6 +287,7 @@ function Profile({ state }: { state: AppState }) {
             variant="danger"
             onClick={() => {
               setResetOpen(false);
+              clearSetAsideCopies();
               resetAll();
             }}
           >

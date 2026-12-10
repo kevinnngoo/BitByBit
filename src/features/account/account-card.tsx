@@ -98,6 +98,7 @@ export function AccountCard() {
         </Pill>
       </div>
       {sync.error && <p className="text-sm text-muted">{sync.error}</p>}
+      {sync.notice && <p className="text-sm text-muted">{sync.notice}</p>}
       {sync.lastSyncedAt && sync.phase === "synced" && (
         <p className="text-xs text-faint">Last synced {new Date(sync.lastSyncedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</p>
       )}

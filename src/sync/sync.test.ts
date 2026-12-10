@@ -3,7 +3,7 @@ import { completeOnboarding, createInitialState, setManualCompletion, startDaily
 import { ctxFor } from "@/domain/test-helpers";
 import { appStateSchema, type AppState } from "@/domain/types";
 import { isEmptyState, mergeStates } from "./merge";
-import { ConflictError, InvalidRemoteError, OutdatedAppError, push, reconcile, syncErrorMessage, type CloudAdapter } from "./reconcile";
+import { ConflictError, InvalidRemoteError, OutdatedAppError, StateTooLargeError, push, reconcile, syncErrorMessage, type CloudAdapter } from "./reconcile";
 
 const parse = (raw: unknown) => {
   const r = appStateSchema.safeParse(raw);
@@ -137,6 +137,9 @@ describe("mergeStates", () => {
 describe("sync error messages", () => {
   it("asks for a reload when the server refuses an outdated app's save", () => {
     expect(syncErrorMessage(new OutdatedAppError(), true)).toBe("BitByBit was updated. Reload to keep syncing.");
+  });
+  it("explains when the data is too large for the account", () => {
+    expect(syncErrorMessage(new StateTooLargeError(), true)).toMatch(/too large to sync.*Export a copy/);
   });
   it("explains an unreadable cloud copy, and stays quiet offline", () => {
     expect(syncErrorMessage(new InvalidRemoteError(), true)).toBe("The copy saved in your account couldn't be read");

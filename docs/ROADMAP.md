@@ -19,14 +19,17 @@ Topic practice, mistake review, light spaced repetition, topic standings, sessio
 focus timer, 118 verified questions, achievements, weekly recap.
 Later: smarter spaced repetition, difficulty preferences, 200+ questions.
 
-## 🚧 Phase 4: Production foundation
-Done (code): Supabase schema + RLS (tested), magic-link auth, guest→account sync, account deletion,
-feedback, privacy/terms drafts, CI workflow, static build.
-Needs the owner: create Supabase + Vercel projects, set env vars, apply migration, configure auth
-email/redirect URLs, legal review, name/domain check, then a private beta deploy.
+## ✅ Phase 4: Production foundation
+Supabase schema + RLS (tested), magic-link auth (invite-only), guest→account sync, account deletion,
+feedback, privacy/terms drafts, CI, static build. Live on Vercel + Supabase since Dec 2026, with beta
+telemetry, habit pages, the journal and sync v3 (tombstones).
+
+## 🚧 Phase 4.5: Production readiness (Dec 2026 audit)
+The owner's order: web stability → mobile PWA → Project 2 → private beta → launch and payments → native
+apps if justified. Findings, priorities and decisions needed: `docs/audit/2026-12-10-production-readiness.md`.
 
 ## 💤 Phase 5: Validation
-Private beta with CS grads/devs, privacy-conscious analytics (activation, D1/D7/D30 retention).
+Private beta with CS grads/devs; telemetry is live (activation, D1/week-2/month-2 returns).
 
 ## 🚧 Phase 6: Monetization
 Built (test mode): Pro plan, Stripe Checkout + customer portal + webhook, server-written entitlements with RLS,

@@ -5,11 +5,13 @@ import { deviceTimeZone } from "@/lib/dates";
 import type { AppState } from "@/domain/types";
 import { actionContext, getState, onLocalChange, replaceState, resetAll } from "@/store/app-store";
 import { settleCredit } from "@/domain/state";
-import { parseStoredState } from "@/storage/local";
+import { localRepository, parseStoredState } from "@/storage/local";
 import { mergeStates } from "./merge";
-import { ConflictError, OutdatedAppError, push, reconcile, syncErrorMessage, type CloudAdapter } from "./reconcile";
+import { ConflictError, OutdatedAppError, StateTooLargeError, push, reconcile, syncErrorMessage, type CloudAdapter } from "./reconcile";
 import { cloudConfigured, supabase } from "./supabase";
 import { clearEntitlement, refreshEntitlement } from "./plan";
+import { allSetAsides, expiredSetAsides, localDataOnSignIn, setAsideKey, setAsidesFor } from "./ownership";
+import { importBackup, type ImportResult } from "@/storage/import";
 
 /**
  * Background cloud sync for signed-in users. Local state stays the source of
@@ -26,6 +28,8 @@ export interface SyncStatus {
   email?: string;
   lastSyncedAt?: string;
   error?: string;
+  /** A one-off explanation, e.g. that another account's progress was set aside on this device. */
+  notice?: string;
 }
 
 const META_KEY = "bitbybit:sync-meta";
@@ -103,6 +107,8 @@ const adapter: CloudAdapter = {
     if (error) {
       if (error.code === "40001") throw new ConflictError();
       if (error.code === "22023") throw new OutdatedAppError();
+      // Check violation on user_state.state_size.
+      if (error.code === "23514" && /state_size/.test(error.message)) throw new StateTooLargeError();
       throw error;
     }
     return data as number;
@@ -155,12 +161,75 @@ function schedulePush() {
 
 function signedIn(uid: string, email?: string) {
   const changedUser = userId !== uid;
+  if (changedUser) claimLocalData(uid);
   userId = uid;
   setStatus({ email, phase: status.phase === "synced" && !changedUser ? "synced" : "syncing" });
   if (changedUser) {
     void run("reconcile");
     void refreshEntitlement(uid);
   }
+}
+
+function storageKeys(): string[] {
+  try {
+    return Object.keys(localStorage);
+  } catch {
+    return [];
+  }
+}
+
+function removeKeys(keys: string[]) {
+  for (const k of keys) {
+    try {
+      localStorage.removeItem(k);
+    } catch {
+      // ignore
+    }
+  }
+}
+
+/**
+ * Before syncing as `uid`, make sure the data on this device may join that account.
+ * Another account's data (left behind when its session ended without "Sign out") is set aside
+ * under its owner's id and cleared, so it can never be merged into someone else's account.
+ * Copies set aside for `uid` earlier are merged back in, so changes that hadn't synced aren't lost.
+ */
+function claimLocalData(uid: string) {
+  const now = new Date().toISOString();
+  removeKeys(expiredSetAsides(storageKeys(), now));
+  const owner = readMeta()?.userId ?? null;
+  if (owner !== null && localDataOnSignIn(owner, uid) === "set-aside") {
+    window.clearTimeout(pushTimer);
+    const raw = localRepository.read();
+    if (raw) {
+      try {
+        localStorage.setItem(setAsideKey(owner, now), raw);
+      } catch {
+        localRepository.backup(raw, now); // storage full: keep it under the generic backup key
+      }
+    }
+    resetAll();
+    setStatus({ notice: "This device had progress from a different account. It was set aside, and you're seeing this account's progress." });
+  }
+  const mine = setAsidesFor(storageKeys(), uid);
+  const current = getState();
+  if (mine.length && current) {
+    let state: AppState = current;
+    for (const key of mine) {
+      const raw = localStorage.getItem(key);
+      const result: ImportResult | null = raw ? importBackup(state, raw, now, deviceTimeZone()) : null;
+      if (result?.ok) state = result.state;
+    }
+    replaceState(state);
+    removeKeys(mine);
+  }
+  // Record the owner now, so data made before the first successful sync still belongs to this account.
+  writeMeta({ userId: uid, revision: revisionFor(uid) });
+}
+
+/** "Erase all data" also removes progress set aside from other accounts on this device. */
+export function clearSetAsideCopies() {
+  removeKeys(allSetAsides(storageKeys()));
 }
 
 /** Re-read the plan, e.g. after returning from checkout. */
@@ -171,7 +240,7 @@ export function refreshPlan() {
 function signedOut() {
   userId = null;
   clearEntitlement();
-  setStatus({ phase: "signed-out", email: undefined, lastSyncedAt: undefined, error: undefined });
+  setStatus({ phase: "signed-out", email: undefined, lastSyncedAt: undefined, error: undefined, notice: undefined });
 }
 
 /** Start listening for auth changes. Safe to call many times. */
