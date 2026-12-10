@@ -30,9 +30,17 @@ export class OutdatedAppError extends Error {
   }
 }
 
+/** The account refused a save because the data is over its size limit. */
+export class StateTooLargeError extends Error {
+  constructor() {
+    super("Your data is too large to sync to your account. It's still saved on this device. Export a copy from Profile to keep it safe.");
+    this.name = "StateTooLargeError";
+  }
+}
+
 /** What to tell the user when a sync fails. Offline needs no message: the status already says so. */
 export function syncErrorMessage(e: unknown, online: boolean): string | undefined {
-  if (e instanceof InvalidRemoteError || e instanceof OutdatedAppError) return e.message;
+  if (e instanceof InvalidRemoteError || e instanceof OutdatedAppError || e instanceof StateTooLargeError) return e.message;
   if (!online) return undefined;
   return "Couldn't sync right now. Your progress is saved on this device and will sync later.";
 }

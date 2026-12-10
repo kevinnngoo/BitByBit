@@ -74,6 +74,14 @@ describe("user_state", () => {
     await expect(as("authenticated", ALICE, `insert into public.user_state (user_id, state) values ('${BOB}', '{"version":1}')`)).rejects.toThrow(/permission denied/);
   });
 
+  it("refuses documents over the size limit with the error the app recognises", async () => {
+    // Random text doesn't compress, so this is well over the 2 MB stored-size limit.
+    const big = JSON.stringify({ version: 3, blob: Array.from({ length: 300_000 }, () => Math.random().toString(36).slice(2)).join("") });
+    const error = await as("authenticated", BOB, "select public.save_state($1::jsonb, 0)", [big]).then(() => null, (e: { code?: string; message: string }) => e);
+    expect(error?.code).toBe("23514");
+    expect(error?.message).toMatch(/state_size/);
+  });
+
   it("rejects anonymous saves and malformed documents", async () => {
     await expect(as("anon", null, "select public.save_state($1::jsonb, 0)", [doc(1)])).rejects.toThrow(/permission denied/);
     await expect(as("authenticated", BOB, "select public.save_state($1::jsonb, 1)", ['["not","an","object"]'])).rejects.toThrow(/violates check constraint/);

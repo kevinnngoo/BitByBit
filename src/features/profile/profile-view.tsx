@@ -1,7 +1,7 @@
 "use client";
 
 import { Archive, ArchiveRestore, Download, Monitor, Moon, Pencil, Plus, Sun, Trash2 } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { HabitIcon } from "@/components/habit-icon";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -19,6 +19,8 @@ import { UsageSharing } from "../telemetry/usage-sharing";
 import { InstallCard } from "../pwa/install-card";
 import { PlanCard } from "../billing/plan-card";
 import { ImportBackup } from "./import-backup";
+import { dataSizeWarning } from "@/storage/size";
+import { serializeState } from "@/storage/local";
 import Link from "next/link";
 
 export function ProfileView() {
@@ -54,6 +56,7 @@ function Profile({ state }: { state: AppState }) {
     URL.revokeObjectURL(url);
   }
 
+  const sizeWarning = useMemo(() => dataSizeWarning(serializeState(state).length), [state]);
   const active = state.habits.filter((h) => !h.archived);
   const archived = state.habits.filter((h) => h.archived);
 
@@ -200,6 +203,7 @@ function Profile({ state }: { state: AppState }) {
           <p className="text-sm text-muted">
             Your progress is saved in this browser, and in your account if you&apos;re signed in. Export a copy anytime, and import it here or on another device to restore it.
           </p>
+          {sizeWarning && <p className="text-sm text-muted">{sizeWarning}</p>}
           {state.reports.length > 0 && (
             <p className="text-sm text-muted">
               <Pill>{state.reports.length}</Pill> question report{state.reports.length === 1 ? "" : "s"} saved on this device.

@@ -7,7 +7,7 @@ import { actionContext, getState, onLocalChange, replaceState, resetAll } from "
 import { settleCredit } from "@/domain/state";
 import { localRepository, parseStoredState } from "@/storage/local";
 import { mergeStates } from "./merge";
-import { ConflictError, OutdatedAppError, push, reconcile, syncErrorMessage, type CloudAdapter } from "./reconcile";
+import { ConflictError, OutdatedAppError, StateTooLargeError, push, reconcile, syncErrorMessage, type CloudAdapter } from "./reconcile";
 import { cloudConfigured, supabase } from "./supabase";
 import { clearEntitlement, refreshEntitlement } from "./plan";
 import { localDataOnSignIn } from "./ownership";
@@ -106,6 +106,8 @@ const adapter: CloudAdapter = {
     if (error) {
       if (error.code === "40001") throw new ConflictError();
       if (error.code === "22023") throw new OutdatedAppError();
+      // Check violation on user_state.state_size.
+      if (error.code === "23514" && /state_size/.test(error.message)) throw new StateTooLargeError();
       throw error;
     }
     return data as number;
