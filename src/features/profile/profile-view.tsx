@@ -18,6 +18,7 @@ import { AccountCard, FeedbackCard } from "../account/account-card";
 import { UsageSharing } from "../telemetry/usage-sharing";
 import { InstallCard } from "../pwa/install-card";
 import { PlanCard } from "../billing/plan-card";
+import { ImportBackup } from "./import-backup";
 import Link from "next/link";
 
 export function ProfileView() {
@@ -197,7 +198,7 @@ function Profile({ state }: { state: AppState }) {
         <SectionTitle id="data-title">Your data</SectionTitle>
         <Card className="flex flex-col gap-4">
           <p className="text-sm text-muted">
-            Your progress is saved in this browser, and in your account if you&apos;re signed in. Export a copy anytime.
+            Your progress is saved in this browser, and in your account if you&apos;re signed in. Export a copy anytime, and import it here or on another device to restore it.
           </p>
           {state.reports.length > 0 && (
             <p className="text-sm text-muted">
@@ -209,6 +210,7 @@ function Profile({ state }: { state: AppState }) {
             <Button variant="secondary" onClick={exportData}>
               <Download size={16} aria-hidden="true" /> Export data (JSON)
             </Button>
+            <ImportBackup state={state} />
             <Button variant="ghost" className="text-danger hover:bg-danger-soft hover:text-danger" onClick={() => setResetOpen(true)}>
               <Trash2 size={16} aria-hidden="true" /> Erase all data
             </Button>
