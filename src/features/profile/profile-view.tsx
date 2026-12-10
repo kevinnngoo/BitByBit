@@ -19,6 +19,7 @@ import { UsageSharing } from "../telemetry/usage-sharing";
 import { InstallCard } from "../pwa/install-card";
 import { PlanCard } from "../billing/plan-card";
 import { ImportBackup } from "./import-backup";
+import { clearSetAsideCopies } from "@/sync/engine";
 import { dataSizeWarning } from "@/storage/size";
 import { serializeState } from "@/storage/local";
 import Link from "next/link";
@@ -276,7 +277,7 @@ function Profile({ state }: { state: AppState }) {
         open={resetOpen}
         onClose={() => setResetOpen(false)}
         title="Erase all BitByBit data?"
-        description="This deletes every habit, completion, challenge, and session stored in this browser. It can't be undone. Export first if you want a copy."
+        description="This deletes every habit, completion, challenge, and session stored in this browser, including progress set aside from other accounts. It can't be undone. Export first if you want a copy."
       >
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setResetOpen(false)}>
@@ -286,6 +287,7 @@ function Profile({ state }: { state: AppState }) {
             variant="danger"
             onClick={() => {
               setResetOpen(false);
+              clearSetAsideCopies();
               resetAll();
             }}
           >

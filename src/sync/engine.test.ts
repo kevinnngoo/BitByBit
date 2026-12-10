@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { completeOnboarding, createInitialState } from "@/domain/state";
 import { ctxFor } from "@/domain/test-helpers";
 import type { AppState } from "@/domain/types";
-import { BACKUP_PREFIX, STORAGE_KEY } from "@/storage/local";
+import { STORAGE_KEY } from "@/storage/local";
+import { SET_ASIDE_PREFIX } from "./ownership";
 
 type Session = { user: { id: string; email?: string } } | null;
 const cloud = vi.hoisted(() => ({
@@ -69,9 +70,30 @@ describe("signing in on a browser that holds another account's data", () => {
 
     const saved = JSON.stringify(cloud.rows.get("user-b")!.state);
     for (const h of a.habits) expect(saved).not.toContain(h.id);
-    const backups = Object.keys(localStorage).filter((k) => k.startsWith(BACKUP_PREFIX));
-    expect(backups).toHaveLength(1);
-    expect(localStorage.getItem(backups[0])).toContain(a.habits[0].id);
+    const setAside = Object.keys(localStorage).filter((k) => k.startsWith(`${SET_ASIDE_PREFIX}user-a:`));
+    expect(setAside).toHaveLength(1);
+    expect(localStorage.getItem(setAside[0])).toContain(a.habits[0].id);
+  });
+
+  it("gives the set-aside data back to its owner when they sign in again, including unsynced changes", async () => {
+    const a = onboardedPerson();
+    // A changed something offline that never reached the cloud, then the session ended.
+    cloud.rows.set("user-a", { state: { ...a, habits: [] }, revision: 3 });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(a));
+    localStorage.setItem("bitbybit:sync-meta", JSON.stringify({ userId: "user-a", revision: 3 }));
+
+    const { startSync } = await import("./engine");
+    startSync();
+    await signIn("user-b");
+    cloud.authListener!("SIGNED_OUT", null);
+    cloud.current = "user-a";
+    cloud.authListener!("SIGNED_IN", { user: { id: "user-a" } });
+    await vi.waitFor(() => expect(cloud.rows.get("user-a")!.revision).toBe(4));
+
+    const saved = JSON.stringify(cloud.rows.get("user-a")!.state);
+    for (const h of a.habits) expect(saved).toContain(h.id);
+    expect(JSON.stringify(cloud.rows.get("user-b")!.state)).not.toContain(a.habits[0].id);
+    expect(Object.keys(localStorage).filter((k) => k.startsWith(`${SET_ASIDE_PREFIX}user-a:`))).toHaveLength(0);
   });
 
   it("still merges guest data into the account that signs in", async () => {
@@ -83,5 +105,13 @@ describe("signing in on a browser that holds another account's data", () => {
     await signIn("user-b");
 
     expect(JSON.stringify(cloud.rows.get("user-b")!.state)).toContain(guest.habits[0].id);
+  });
+
+  it("Erase all data removes every set-aside copy too", async () => {
+    localStorage.setItem(`${SET_ASIDE_PREFIX}user-a:2026-12-09T00:00:00.000Z`, "{}");
+    localStorage.setItem(`${SET_ASIDE_PREFIX}user-c:2026-12-09T00:00:00.000Z`, "{}");
+    const { clearSetAsideCopies } = await import("./engine");
+    clearSetAsideCopies();
+    expect(Object.keys(localStorage).filter((k) => k.startsWith(SET_ASIDE_PREFIX))).toEqual([]);
   });
 });

@@ -10,7 +10,8 @@ import { mergeStates } from "./merge";
 import { ConflictError, OutdatedAppError, StateTooLargeError, push, reconcile, syncErrorMessage, type CloudAdapter } from "./reconcile";
 import { cloudConfigured, supabase } from "./supabase";
 import { clearEntitlement, refreshEntitlement } from "./plan";
-import { localDataOnSignIn } from "./ownership";
+import { allSetAsides, expiredSetAsides, localDataOnSignIn, setAsideKey, setAsidesFor } from "./ownership";
+import { importBackup, type ImportResult } from "@/storage/import";
 
 /**
  * Background cloud sync for signed-in users. Local state stays the source of
@@ -169,22 +170,66 @@ function signedIn(uid: string, email?: string) {
   }
 }
 
+function storageKeys(): string[] {
+  try {
+    return Object.keys(localStorage);
+  } catch {
+    return [];
+  }
+}
+
+function removeKeys(keys: string[]) {
+  for (const k of keys) {
+    try {
+      localStorage.removeItem(k);
+    } catch {
+      // ignore
+    }
+  }
+}
+
 /**
  * Before syncing as `uid`, make sure the data on this device may join that account.
- * Another account's data (left behind when its session ended without "Sign out") is copied
- * to a local backup and cleared, so it can never be merged into someone else's account.
+ * Another account's data (left behind when its session ended without "Sign out") is set aside
+ * under its owner's id and cleared, so it can never be merged into someone else's account.
+ * Copies set aside for `uid` earlier are merged back in, so changes that hadn't synced aren't lost.
  */
 function claimLocalData(uid: string) {
+  const now = new Date().toISOString();
+  removeKeys(expiredSetAsides(storageKeys(), now));
   const owner = readMeta()?.userId ?? null;
-  if (localDataOnSignIn(owner, uid) === "set-aside") {
+  if (owner !== null && localDataOnSignIn(owner, uid) === "set-aside") {
     window.clearTimeout(pushTimer);
     const raw = localRepository.read();
-    if (raw) localRepository.backup(raw, new Date().toISOString());
+    if (raw) {
+      try {
+        localStorage.setItem(setAsideKey(owner, now), raw);
+      } catch {
+        localRepository.backup(raw, now); // storage full: keep it under the generic backup key
+      }
+    }
     resetAll();
     setStatus({ notice: "This device had progress from a different account. It was set aside, and you're seeing this account's progress." });
   }
+  const mine = setAsidesFor(storageKeys(), uid);
+  const current = getState();
+  if (mine.length && current) {
+    let state: AppState = current;
+    for (const key of mine) {
+      const raw = localStorage.getItem(key);
+      const result: ImportResult | null = raw ? importBackup(state, raw, now, deviceTimeZone()) : null;
+      if (result?.ok) state = result.state;
+    }
+    replaceState(state);
+    removeKeys(mine);
+  }
   // Record the owner now, so data made before the first successful sync still belongs to this account.
   writeMeta({ userId: uid, revision: revisionFor(uid) });
+}
+
+/** "Erase all data" also removes progress set aside from other accounts on this device. */
+export function clearSetAsideCopies() {
+  removeKeys(allSetAsides(storageKeys()));
 }
 
 /** Re-read the plan, e.g. after returning from checkout. */
