@@ -7,7 +7,7 @@ no account data was changed.
 **Status (branch `fix/phase1-stability`)**
 - Fixed: P0-1 (account isolation, with set-aside data returned to its owner), P1-1 (error screen, and recovery when a deploy removes code an open tab needs), P1-4 (import), P1-5 (size warning and limit message), P2-8 (docs).
 - Partly fixed: P2-5. Anti-framing and baseline headers are in place; a script CSP is still open.
-- Waiting on owner decisions: P0-2 and P1-6 through P1-9.
+- Waiting on owner decisions: P0-2 and P1-6 through P1-9. Guides: `docs/operations/backups.md`, `launch-setup.md`, `deploy-checklist.md`.
 
 **Priorities**
 - **P0:** risk of data loss, a data leak or a security hole for people using the app today. Fix before inviting more testers.
@@ -114,7 +114,7 @@ no account data was changed.
 6. **Public sign-up isn't enforced by the app.** *(Effort S; a dashboard check)*
    - `NEXT_PUBLIC_SIGNUPS_OPEN` / `shouldCreateUser` (`engine.ts:209-215`) is only a client hint.
    - The real control is Supabase Auth → "Allow new users to sign up". Confirm it's **off**, since the anon key is public.
-7. **Email delivery.**
+7. **Email delivery. This blocks the private beta.** Supabase's built-in email delivers only to members of your Supabase organization, so testers can't receive sign-in links or invites until custom SMTP is set up. See `docs/operations/launch-setup.md`.
    - Supabase's built-in email sends only a few messages an hour, and from a shared sender.
    - Before public registration: a custom SMTP sender (for example Resend) on your own domain, with SPF, DKIM and DMARC, and branded templates that include the 6-digit code.
    - Needs a domain: a paid service, so your decision.
