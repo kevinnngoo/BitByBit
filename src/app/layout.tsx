@@ -5,6 +5,7 @@ import "@fontsource/ibm-plex-mono/500.css";
 import "@fontsource-variable/pixelify-sans";
 import "./globals.css";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
+import { AUTH_LINK_BOOT_SCRIPT } from "@/lib/auth-link";
 import { allowIndexing } from "@/lib/indexing";
 import { ServiceWorker } from "@/features/pwa/service-worker";
 import { TelemetryBoot } from "@/features/telemetry/telemetry-boot";
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: AUTH_LINK_BOOT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
       <body className="min-h-dvh">
