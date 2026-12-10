@@ -5,16 +5,8 @@ import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { STORAGE_KEY } from "@/storage/local";
 import { reportError } from "../telemetry/telemetry";
-import { isStaleBuildError, RELOAD_KEY, shouldReloadForStaleBuild } from "./recovery";
-
-function readNumber(key: string): number | null {
-  try {
-    const v = Number(sessionStorage.getItem(key));
-    return Number.isFinite(v) && v > 0 ? v : null;
-  } catch {
-    return null;
-  }
-}
+import { isStaleBuildError } from "./recovery";
+import { reloadForNewVersion } from "./stale-assets";
 
 /** Saves this device's data exactly as stored, so a copy survives even if the app can't read it. */
 function downloadData() {
@@ -38,16 +30,7 @@ export function ErrorScreen({ error, retry }: { error: unknown; retry: () => voi
   const stale = isStaleBuildError(error);
 
   useEffect(() => {
-    if (stale && shouldReloadForStaleBuild(readNumber(RELOAD_KEY), Date.now())) {
-      try {
-        sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
-      } catch {
-        // Without storage we can't guard against a loop, so don't reload automatically.
-        return;
-      }
-      window.location.reload();
-      return;
-    }
+    if (stale && reloadForNewVersion()) return;
     if (error instanceof Error) reportError({ message: error.message, stack: error.stack });
   }, [error, stale]);
 
