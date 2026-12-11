@@ -11,6 +11,6 @@ echo "restored $actual"
 [ "$expected" = "$actual" ] || { echo "::error::row counts differ after restore"; exit 1; }
 no_rls="$(psql "$target" -X -A -t -c "select string_agg(relname, ',') from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity")"
 [ -z "$no_rls" ] || { echo "::error::tables without RLS after restore: $no_rls"; exit 1; }
-anon_rows="$(psql "$target" -X -A -t -c "set role anon; select count(*) from public.user_state" 2>/dev/null || echo denied)"
+anon_rows="$(psql "$target" -X -A -t -q -c "set role anon; select count(*) from public.user_state" 2>/dev/null || echo denied)"
 case "$anon_rows" in 0|denied) ;; *) echo "::error::anon can read $anon_rows user_state rows"; exit 1;; esac
 echo "restore verified"
