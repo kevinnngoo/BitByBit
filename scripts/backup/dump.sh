@@ -7,7 +7,9 @@ db_url="$1"; out="$2"; here="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$out"
 supabase db dump --db-url "$db_url" --role-only -f "$out/roles.sql"
 supabase db dump --db-url "$db_url" -f "$out/schema.sql"
-supabase db dump --db-url "$db_url" --data-only --use-copy -f "$out/data.sql"
+# Supabase-managed vector tables refuse writes on restore; Supabase's guide excludes them.
+supabase db dump --db-url "$db_url" --data-only --use-copy \
+  -x storage.buckets_vectors -x storage.vector_indexes -f "$out/data.sql"
 psql "$db_url" -X -A -t -v ON_ERROR_STOP=1 -f "$here/counts.sql" > "$out/counts.json"
 for f in schema.sql data.sql counts.json; do
   [ -s "$out/$f" ] || { echo "::error::$f is empty"; exit 1; }
