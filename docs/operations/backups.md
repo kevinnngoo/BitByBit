@@ -1,153 +1,263 @@
-# Database backups (design, not yet enabled)
+# Database backups
 
-**Status:** proposed. Nothing runs yet. It needs three secrets and one storage account from the owner (see "Setup").
-**Cost:** $0 at current size. It runs on free GitHub Actions minutes (the repository is public) and on a free storage tier.
-**Why:** the Supabase Free plan has no backups and no point-in-time recovery. `public.user_state` is the only cloud copy of
-each person's progress, and `auth.users` holds the accounts.
+**What:** a daily, encrypted copy of the Supabase database in a private Backblaze B2 bucket. A weekly drill restores
+the newest copy into a throwaway database and checks it.
+**Cost:** $0. GitHub Actions is free for public repositories, and B2's free tier is 10 GB; the backups are a few KB today.
+Set B2's spending cap to $0 (setup step 2) and a charge becomes impossible: uploads stop instead.
+**Why:** the Supabase Free plan has no backups. `public.user_state` is the only cloud copy of each person's progress,
+and `auth.users` holds the accounts.
 
-## What gets backed up
-
-The backup uses `supabase db dump`, which is Supabase's supported wrapper around `pg_dump`. It produces three files that
-restore cleanly into any Supabase project:
-
-| File | Contents |
+| Piece | File |
 | --- | --- |
-| `roles.sql` | Custom roles (none today, but future-proof) |
-| `schema.sql` | Schemas, tables, functions, RLS policies, grants |
-| `data.sql` | Rows (`--data-only --use-copy`), including `auth.users`/`auth.identities` and every `public` table |
-
-A small `counts.json` records the row counts for `auth.users`, `public.user_state`, `public.entitlements`, `public.feedback`,
-`public.metric_daily` and `public.client_errors` at dump time. Every restore test is checked against it.
-
-Today the whole dump is a few kilobytes. At 1,000 active users it would be roughly 50–200 MB uncompressed, and well under
-that compressed.
+| Daily backup + weekly restore drill | `.github/workflows/db-backup.yml` |
+| Self-test: full dump → encrypt → restore → verify on fake data, no secrets | `.github/workflows/backup-selftest.yml` |
+| Dump / restore / verify | `scripts/backup/dump.sh`, `restore.sh`, `verify.sh`, `counts.sql` |
 
 ## How it works
 
-The proposed workflow is `.github/workflows/db-backup.yml`.
+**Backup (daily, 07:17 UTC)**
+1. `supabase db dump` writes `roles.sql`, `schema.sql` and `data.sql`. This is Supabase's supported format, and it
+   includes `auth.users`. `counts.sql` records row counts in `counts.json`.
+2. Sanity checks: the dump isn't empty, it has the `user_state` table, at least one user, and neither users nor
+   `user_state` rows fell by more than half since the previous backup. Any of these fails the run, which catches a
+   wiped or broken database before it overwrites good backups.
+3. The files are packed and encrypted with [age](https://age-encryption.org) to two public keys: yours and the drill's.
+4. Upload to `daily/`, plus `weekly/` on Sundays. Only the file name, size and checksum are printed.
 
-```
-daily 07:00 UTC (and on demand)
-  └─ job "backup"
-       1. supabase db dump → roles.sql, schema.sql, data.sql (+ counts.json via psql)
-       2. sanity checks: files non-empty; counts.json has ≥ 1 user and ≥ 1 user_state;
-          today's counts aren't less than half of yesterday's (catches an accidental wipe)
-       3. tar + gzip → age-encrypt to the owner's PUBLIC key → bitbybit-YYYY-MM-DD.tar.gz.age
-       4. upload to private object storage: daily/… and, on Sundays, weekly/…
-       5. print only the file name, size and SHA-256 (never contents)
-weekly, Sunday 08:00 UTC
-  └─ job "restore-drill"
-       1. download the newest backup and decrypt it with a dedicated drill key (see below)
-       2. `supabase start` (a throwaway local Supabase inside the runner)
-       3. psql --single-transaction: roles.sql, schema.sql, SET session_replication_role = replica, data.sql
-       4. compare row counts with counts.json; run 3 RLS spot checks (anon can't read user_state, etc.)
-       5. tear down; fail the job on any mismatch
-```
+**Restore drill (Sundays, 08:41 UTC)**
+1. Fails if the newest backup is more than 36 hours old, which catches backups that silently stopped.
+2. Decrypts it with the drill key and starts an empty Supabase database inside the runner.
+3. Restores it in one transaction, then checks that:
+   - every row count matches `counts.json`;
+   - every public table still has row-level security on;
+   - an anonymous user can't read `user_state`.
+4. The runner is destroyed afterwards.
 
-### Encryption
+**Self-test (every PR that touches the scripts, the workflows or the migrations)**
+1. Builds a database from the repository's migrations and adds fake users, progress and feedback.
+2. Dumps it and runs the encrypt → decrypt round trip with a throwaway key.
+3. Restores into a second empty database and verifies the result.
 
-- Backups are encrypted with [age](https://age-encryption.org) to two recipients:
-  - the owner's offline key, which is the real recovery key, kept in a password manager and on a USB stick, and never on GitHub;
-  - a separate drill key, held as a GitHub secret, used only so the weekly restore drill can decrypt.
-- The workflow only ever sees public keys, plus the drill identity.
-- If the drill key leaks, rotate it. Backups already taken stay readable with the owner key.
-- Because the repository is **public**, Actions logs and artifacts can be read by any GitHub user. The workflow therefore:
-  - never uploads backups as Actions artifacts;
-  - never echoes data;
-  - runs only on `schedule` and `workflow_dispatch`, never on `pull_request`, so forks can't reach the secrets.
+This proves the restore procedure works without touching production or any secret.
 
-### Storage and retention
+### Keys and who can read a backup
 
-| Option | Free tier | Notes |
+| Key | Where it lives | Can decrypt |
 | --- | --- | --- |
-| **Backblaze B2** (recommended) | 10 GB storage | S3-compatible; lifecycle rules handle retention; a bucket-scoped application key limits the blast radius |
-| Cloudflare R2 | 10 GB storage, free egress | S3-compatible; R2 asks for a payment method on file even for the free tier |
-| A private GitHub repo | Free | No lifecycle rules, and history keeps deleted files forever. Not recommended for personal data |
+| **Owner key** | Your password manager, plus one offline copy (USB stick). Never on GitHub or in chat. | Every backup. This is the real recovery key. |
+| **Drill key** | GitHub secret `BACKUP_DRILL_IDENTITY` | Every backup. It exists so the drill can prove backups restore. |
 
-Retention, enforced by bucket lifecycle rules, not by the workflow:
+The drill key doesn't widen exposure: anyone who could steal GitHub secrets could also steal `SUPABASE_DB_URL` and read
+the live database directly. If you ever suspect a leak:
+- rotate the database password and the drill key;
+- back up again with the new keys;
+- old backups stay readable with your owner key.
 
-| Copy | Kept for | Prefix |
+### Public repository
+
+Anyone can read this repository's Actions logs. To keep that safe, the workflow:
+- never prints data;
+- never uploads artifacts;
+- runs only on `schedule` and manual dispatch. Pull requests from forks can't trigger it or read its secrets.
+
+GitHub also masks secret values in logs.
+
+### Retention
+
+B2 lifecycle rules handle deletion, not the workflow.
+
+| Copy | Kept | Prefix |
 | --- | --- | --- |
 | Daily | 30 days | `daily/` |
 | Weekly (Sundays) | 12 weeks | `weekly/` |
 
-So a deleted account can live on in backups for **up to 12 weeks**. The privacy policy must say so (see
-`launch-setup.md`). After a restore, accounts that had been deleted since the backup was taken must be deleted again;
-step 6 of the restore procedure covers this.
+So a deleted account can survive in backups for up to 12 weeks. The privacy policy must say so.
 
 ### Failure notifications
 
-- GitHub emails the person who last changed the workflow's `schedule` whenever a scheduled run fails. That person should be the owner.
-- The sanity checks turn a "successful but empty" dump into a failure.
-- A missing run counts as a failure too: the restore drill fails if the newest backup is more than 36 hours old.
-- Optional, free: a healthchecks.io check pinged at the end of each run. It emails you if no ping arrives in 26 hours, which covers GitHub not running the schedule at all.
-- GitHub disables scheduled workflows in a public repository after 60 days with no repository activity. The drill job therefore checks the workflow is still enabled, and the deploy checklist includes a monthly glance at the Actions tab.
+- **A failed run:** GitHub emails the person who last changed the workflow's schedule, which is you. Check
+  **github.com → Settings → Notifications → Actions**: "Notify me: Email" and "Only notify for failed workflows" on.
+- **Backups stopped:** the weekly drill fails when the newest backup is over 36 hours old.
+- **Optional dead-man's switch:** a free healthchecks.io check. It emails you if a day passes with no successful backup
+  at all, which covers GitHub not running the schedule. Add its ping URL as the secret `BACKUP_HEALTHCHECK_URL`.
+- **Disabled schedules:** GitHub turns off schedules in public repositories after 60 days without commits. The monthly
+  check in `deploy-checklist.md` covers this.
 
-### Free-plan pausing
+## Setup (owner, about 30 minutes)
 
-Supabase pauses Free projects after a period of inactivity. A daily database connection probably counts as activity, but
-Supabase doesn't promise that. The backup job also makes one authenticated REST read so the project shows API activity.
-If the project ever pauses, the dump step fails and you get an email.
+Nothing here goes in chat. Secrets go straight from your terminal or browser to GitHub.
 
-## Setup (owner)
+### 1. Make the two encryption keys
 
-1. Install age, then run `age-keygen -o bitbybit-backup.key`. Store the file in your password manager and on offline media.
-   Copy its public key (`age1…`).
-2. Create a second, "drill" key the same way. Its private half becomes a GitHub secret.
-3. Create a Backblaze B2 bucket (private) with the two lifecycle rules above, and an application key limited to that bucket.
-4. In Supabase, go to **Connect** and copy the **Session pooler** URI. GitHub runners have no IPv6, so the direct connection won't work.
-   Optional and safer: create a dedicated `backup_reader` role instead of using `postgres`.
-5. Add the repository secrets:
+In PowerShell, outside the repository:
 
-   | Secret | Value |
-   | --- | --- |
-   | `SUPABASE_DB_URL` | Session pooler URI from step 4 |
-   | `BACKUP_AGE_RECIPIENTS` | Both public keys, one per line |
-   | `BACKUP_DRILL_IDENTITY` | The drill key's private half |
-   | `B2_KEY_ID`, `B2_APP_KEY`, `B2_BUCKET`, `B2_ENDPOINT` | From step 3 |
+```powershell
+winget install FiloSottile.age
+```
 
-6. Approve the workflow PR, run it once by hand (**Actions → DB backup → Run workflow**), then run the drill by hand.
+Open a new terminal so `age` is on your PATH, then:
 
-## Restore procedure (tested by the weekly drill; do it by hand at least once)
+```powershell
+mkdir $HOME\bitbybit-backup-keys; cd $HOME\bitbybit-backup-keys
+```
+```powershell
+age-keygen -o owner.key
+```
+```powershell
+age-keygen -o drill.key
+```
 
-Use this after data loss or corruption, or to move to a new project. Stop and think before restoring over the live
-project: a restore replaces everything written since the backup.
+- **owner.key:**
+  - Save the whole file's contents in your password manager as "BitByBit backup owner key".
+  - Copy the file to a USB stick.
+  - Losing it means losing access to backups once the drill key is rotated.
+- **drill.key** goes to GitHub in step 4. After that, delete it locally.
 
-1. **Freeze writes.** In Vercel, set `NEXT_PUBLIC_SUPABASE_URL` to an empty value and redeploy, or put the project in
-   maintenance mode. The app then runs in guest mode, and people's devices keep their local copies. Local-first helps
-   here: anything written on devices since the backup is pushed again once sync resumes.
-2. **Fetch and decrypt:**
+### 2. Backblaze B2 account and bucket
+
+1. Sign up at https://www.backblaze.com/sign-up/cloud-storage. The free tier needs no card.
+2. **Caps & Alerts** (left menu): set every daily cap (storage, download, class B, class C) to **$0** and save. B2 then
+   refuses anything that would cost money rather than charging you.
+3. **Buckets → Create a Bucket:**
+   - Name: unique, e.g. `bitbybit-db-backups-` plus 6 random characters.
+   - Files in bucket: **Private**.
+   - Default encryption: **Enable**. This is B2's own at-rest encryption, on top of age.
+   - Object lock: **Disable**.
+4. On the new bucket, **Lifecycle Settings → Use custom lifecycle rules**. Add three rules:
+
+   | File path | Days till hide | Days till delete |
+   | --- | --- | --- |
+   | `daily/` | 30 | 1 |
+   | `weekly/` | 84 | 1 |
+   | `latest-counts.json` | (blank) | 1 |
+
+5. Note the bucket's **Endpoint**, shown on the bucket card, e.g. `s3.us-east-005.backblazeb2.com`.
+6. **Application Keys → Add a New Application Key:**
+   - Name: `bitbybit-github-backup`.
+   - Allow access to: **only this bucket**.
+   - Type: **Read and Write**.
+   - Leave the rest blank.
+
+   B2 shows the `keyID` and `applicationKey` once. Keep that page open for step 4.
+
+### 3. The database connection string
+
+1. Supabase dashboard → project → **Connect** → **Session pooler**. GitHub runners have no IPv6, so the direct
+   connection won't work. Copy the URI. It contains `[YOUR-PASSWORD]`.
+2. If you don't know the database password: **Project Settings → Database → Reset database password**. This is safe:
+   the app uses API keys, not this password. Store the new password in your password manager.
+
+### 4. Add the GitHub secrets
+
+In PowerShell in `C:\Users\kevin\bitbybit`, use `gh secret set`. It reads the value from a hidden prompt or a file,
+so the value never appears on screen, in shell history or in chat.
+
+**Database and B2 values.** Each command prompts for the value, hidden:
+
+```powershell
+gh secret set SUPABASE_DB_URL
+```
+
+Paste the step 3 URI with your password filled in.
+
+```powershell
+gh secret set B2_KEY_ID
+```
+```powershell
+gh secret set B2_APP_KEY
+```
+```powershell
+gh secret set B2_BUCKET
+```
+
+For `B2_BUCKET`, enter the bucket name only.
+
+```powershell
+gh secret set B2_ENDPOINT
+```
+
+For `B2_ENDPOINT`, add `https://` in front of the endpoint, e.g. `https://s3.us-east-005.backblazeb2.com`.
+
+**Keys.** These are read from files. The first command takes the drill key's private half; the second takes both public keys:
+
+```powershell
+Get-Content $HOME\bitbybit-backup-keys\drill.key -Raw | gh secret set BACKUP_DRILL_IDENTITY
+```
+```powershell
+@((age-keygen -y $HOME\bitbybit-backup-keys\owner.key), (age-keygen -y $HOME\bitbybit-backup-keys\drill.key)) -join "`n" | gh secret set BACKUP_AGE_RECIPIENTS
+```
+
+Then delete the local drill key. The owner key stays in your password manager and on the USB stick.
+
+```powershell
+Remove-Item $HOME\bitbybit-backup-keys\drill.key
+```
+
+Check what's set. Values are never shown, only names:
+
+```powershell
+gh secret list
+```
+
+### 5. First run and first drill
+
+1. **Actions → DB backup → Run workflow**, with job **backup**. It should go green in about 2 minutes, and
+   `daily/bitbybit-<date>.tar.gz.age` appears in the bucket.
+2. Run it again with job **restore-drill**. Green means the backup decrypted, restored into an empty Supabase
+   database, and matched its row counts.
+3. Do one manual restore yourself with the owner key (below), so the procedure isn't new to you on a bad day.
+
+## Restore procedure
+
+Use it after data loss or corruption, or to move to a new project. A restore replaces everything written since the
+backup, so prefer restoring into a **new** project.
+
+You need `age` (step 1), the B2 web UI, and PostgreSQL's `psql`:
+
+```powershell
+winget install PostgreSQL.PostgreSQL.17
+```
+
+The installer asks for components; only "Command Line Tools" is needed.
+
+1. **Freeze writes.** In Vercel, remove `NEXT_PUBLIC_SUPABASE_URL` from Production and redeploy. The app then runs in
+   guest mode, and devices keep their local copies. Whatever devices changed since the backup is pushed again when sync
+   returns.
+2. **Download** the backup: B2 → Browse Files → `daily/` → the newest file before the problem started → Download.
+3. **Decrypt** in a new empty folder:
 
    ```powershell
-   b2 file download b2://<bucket>/daily/bitbybit-YYYY-MM-DD.tar.gz.age backup.age
+   age -d -i owner.key bitbybit-YYYY-MM-DD.tar.gz.age | tar -xzf -
    ```
-   ```powershell
-   age -d -i bitbybit-backup.key backup.age | tar xz
-   ```
-3. **Pick the target.** Preferred: a **new** Supabase project, so the broken one stays available for investigation.
-   Last resort: the same project, after `supabase db reset --linked`.
-4. **Restore:**
+
+   You now have `roles.sql`, `schema.sql`, `data.sql` and `counts.json`.
+4. **Target:** create a new Supabase project (free) in the same region, and copy its Session pooler URI.
+5. **Restore:**
 
    ```powershell
-   psql --single-transaction --variable ON_ERROR_STOP=1 --file roles.sql --file schema.sql --command "SET session_replication_role = replica" --file data.sql --dbname "<target session pooler URI>"
+   psql "<target URI>" -X --single-transaction -v ON_ERROR_STOP=1 -f roles.sql -f schema.sql -c "SET session_replication_role = replica" -f data.sql
    ```
-5. **Verify:**
-   - row counts equal `counts.json`;
-   - `select count(*) from auth.users` looks right;
-   - sign in as the owner on a preview deployment pointed at the target.
-6. **Re-apply deletions.** Delete any account deleted since the backup date. Keep a list: Supabase Auth logs show `user_deleted`.
-7. **Point the app at it.** If you used a new project:
-   - update `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` in Vercel;
-   - update the Auth redirect URLs and custom SMTP settings;
-   - update the Stripe webhook's Supabase key, if billing is on;
-   - redeploy.
-8. **Unfreeze**, then watch `client_errors` and the sync status for an hour.
 
-Everyone signed in has to sign in again after moving to a new project, because sessions are tied to the project's JWT
-secret. Their devices' local data then merges back in through normal sync.
+6. **Verify.** Run the counts query and compare the result with `counts.json`:
 
-## Not covered
+   ```powershell
+   psql "<target URI>" -X -A -t -f C:\Users\kevin\bitbybit\scripts\backup\counts.sql
+   ```
 
-- Point-in-time recovery: you can lose up to 24 hours of cloud writes, though devices usually still hold them.
-- Supabase Storage objects: unused today.
-- Encryption-key escrow: losing both the owner key and the drill key means the backups can't be read.
+7. **Re-apply deletions.** Delete again any account deleted since the backup date. Supabase Auth logs show `user_deleted` events.
+8. **Point the app at it:**
+   - In Vercel, set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`.
+   - In Supabase, set the Auth Site URL, redirect URLs and custom SMTP, and turn sign-ups off.
+   - Update the `SUPABASE_DB_URL` secret.
+   - Redeploy.
+9. **Unfreeze**, then watch `client_errors` and the sync status for an hour.
+
+Everyone has to sign in again after a move to a new project. Their devices' local data then merges back through normal sync.
+
+## Limits
+
+- Up to 24 hours of cloud writes can be lost; devices usually still hold them.
+- If `auth.users` columns differ between the hosted project and a newer local Supabase image, the drill will fail.
+  That's a real signal: update `SUPABASE_CLI_VERSION` in the workflow.
+- Supabase Storage isn't used, so it isn't backed up.
+- Losing both keys makes the backups unreadable.

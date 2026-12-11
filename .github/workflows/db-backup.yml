@@ -1,0 +1,165 @@
+# Encrypted Supabase backups. Design and setup: docs/operations/backups.md
+#
+# This repository is public, so anyone can read these logs. The workflow never
+# prints data, never uploads artifacts, and never runs on pull requests (forks
+# can't reach the secrets). Backups are encrypted before they leave the runner.
+name: DB backup
+
+on:
+  schedule:
+    - cron: "17 7 * * *" # backup, daily 07:17 UTC
+    - cron: "41 8 * * 0" # restore drill, Sundays 08:41 UTC
+  workflow_dispatch:
+    inputs:
+      job:
+        description: What to run
+        type: choice
+        options: [backup, restore-drill]
+        default: backup
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+env:
+  SUPABASE_CLI_VERSION: 3.6.0
+  # Backblaze B2 through its S3-compatible API. The runner's AWS CLI does the talking.
+  AWS_ACCESS_KEY_ID: ${{ secrets.B2_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.B2_APP_KEY }}
+  AWS_DEFAULT_REGION: us-east-1
+  B2_ENDPOINT: ${{ secrets.B2_ENDPOINT }}
+  B2_BUCKET: ${{ secrets.B2_BUCKET }}
+
+jobs:
+  backup:
+    if: github.event.schedule == '17 7 * * *' || (github.event_name == 'workflow_dispatch' && inputs.job == 'backup')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+      - name: Install age
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq age
+
+      - name: Check setup
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          RECIPIENTS: ${{ secrets.BACKUP_AGE_RECIPIENTS }}
+        run: |
+          missing=""
+          for v in SUPABASE_DB_URL RECIPIENTS AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY B2_ENDPOINT B2_BUCKET; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          [ -z "$missing" ] || { echo "::error::Missing secrets:$missing (see docs/operations/backups.md)"; exit 1; }
+          [ "$(grep -c '^age1' <<< "$RECIPIENTS")" -ge 2 ] \
+            || { echo "::error::BACKUP_AGE_RECIPIENTS needs both public keys (owner and drill), one per line"; exit 1; }
+
+      - name: Dump
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: bash scripts/backup/dump.sh "$SUPABASE_DB_URL" "$RUNNER_TEMP/dump"
+
+      - name: Sanity-check against the previous backup
+        run: |
+          s3() { aws s3 --endpoint-url "$B2_ENDPOINT" "$@"; }
+          new="$RUNNER_TEMP/dump/counts.json"
+          [ "$(jq .auth_users "$new")" -ge 1 ] || { echo "::error::backup has no users"; exit 1; }
+          [ "$(jq .user_state "$new")" -ge 1 ] || { echo "::error::backup has no user_state rows"; exit 1; }
+          if s3 cp --only-show-errors "s3://$B2_BUCKET/latest-counts.json" "$RUNNER_TEMP/prev.json" 2>/dev/null; then
+            for t in auth_users user_state; do
+              old=$(jq ".$t" "$RUNNER_TEMP/prev.json"); now=$(jq ".$t" "$new")
+              echo "$t: $old -> $now"
+              [ $((now * 2)) -ge "$old" ] || { echo "::error::$t fell from $old to $now. Investigate before trusting this backup."; exit 1; }
+            done
+          else
+            echo "No previous counts (first backup)."
+          fi
+
+      - name: Encrypt
+        env:
+          RECIPIENTS: ${{ secrets.BACKUP_AGE_RECIPIENTS }}
+        run: |
+          name="bitbybit-$(date -u +%F).tar.gz.age"
+          grep '^age1' <<< "$RECIPIENTS" > "$RUNNER_TEMP/recipients.txt"
+          tar -C "$RUNNER_TEMP/dump" -czf - . | age -R "$RUNNER_TEMP/recipients.txt" -o "$RUNNER_TEMP/$name"
+          cp "$RUNNER_TEMP/dump/counts.json" "$RUNNER_TEMP/latest-counts.json"
+          rm -rf "$RUNNER_TEMP/dump"
+          echo "BACKUP_FILE=$name" >> "$GITHUB_ENV"
+          echo "$name $(stat -c %s "$RUNNER_TEMP/$name") bytes sha256 $(sha256sum "$RUNNER_TEMP/$name" | cut -c1-16)"
+
+      - name: Upload
+        run: |
+          s3() { aws s3 --endpoint-url "$B2_ENDPOINT" "$@"; }
+          s3 cp --only-show-errors "$RUNNER_TEMP/$BACKUP_FILE" "s3://$B2_BUCKET/daily/$BACKUP_FILE"
+          if [ "$(date -u +%u)" = 7 ]; then
+            s3 cp --only-show-errors "$RUNNER_TEMP/$BACKUP_FILE" "s3://$B2_BUCKET/weekly/$BACKUP_FILE"
+          fi
+          s3 cp --only-show-errors "$RUNNER_TEMP/latest-counts.json" "s3://$B2_BUCKET/latest-counts.json"
+          echo "Uploaded $BACKUP_FILE"
+
+      - name: Ping the dead-man's switch (optional)
+        env:
+          HEALTHCHECK_URL: ${{ secrets.BACKUP_HEALTHCHECK_URL }}
+        if: env.HEALTHCHECK_URL != ''
+        run: curl -fsS -m 10 --retry 3 -o /dev/null "$HEALTHCHECK_URL"
+
+  restore-drill:
+    if: github.event.schedule == '41 8 * * 0' || (github.event_name == 'workflow_dispatch' && inputs.job == 'restore-drill')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+      - name: Install age
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq age
+
+      - name: Fetch the newest backup
+        run: |
+          s3() { aws s3 --endpoint-url "$B2_ENDPOINT" "$@"; }
+          latest=$(s3 ls "s3://$B2_BUCKET/daily/" | sort | tail -1)
+          [ -n "$latest" ] || { echo "::error::No backups found in daily/"; exit 1; }
+          name=$(awk '{print $4}' <<< "$latest")
+          age_h=$(( ( $(date -u +%s) - $(date -u -d "$(awk '{print $1" "$2}' <<< "$latest")" +%s) ) / 3600 ))
+          echo "Newest: $name ($age_h hours old)"
+          [ "$age_h" -le 36 ] || { echo "::error::Newest backup is $age_h hours old. Daily backups have stopped."; exit 1; }
+          s3 cp --only-show-errors "s3://$B2_BUCKET/daily/$name" "$RUNNER_TEMP/backup.age"
+
+      - name: Decrypt
+        env:
+          DRILL_IDENTITY: ${{ secrets.BACKUP_DRILL_IDENTITY }}
+        run: |
+          [ -n "$DRILL_IDENTITY" ] || { echo "::error::Missing secret BACKUP_DRILL_IDENTITY"; exit 1; }
+          umask 077
+          printf '%s\n' "$DRILL_IDENTITY" > "$RUNNER_TEMP/drill.key"
+          mkdir "$RUNNER_TEMP/dump"
+          age -d -i "$RUNNER_TEMP/drill.key" "$RUNNER_TEMP/backup.age" | tar -C "$RUNNER_TEMP/dump" -xzf -
+          rm -f "$RUNNER_TEMP/drill.key" "$RUNNER_TEMP/backup.age"
+
+      - name: Start an empty local Supabase database
+        run: |
+          mkdir "$RUNNER_TEMP/drill" && cd "$RUNNER_TEMP/drill"
+          supabase init > /dev/null
+          supabase db start
+
+      - name: Restore
+        run: bash scripts/backup/restore.sh "$RUNNER_TEMP/dump" postgresql://postgres:postgres@127.0.0.1:54322/postgres
+
+      - name: Verify
+        run: bash scripts/backup/verify.sh "$RUNNER_TEMP/dump" postgresql://postgres:postgres@127.0.0.1:54322/postgres
+
+      - name: Clean up
+        if: always()
+        run: |
+          rm -rf "$RUNNER_TEMP/dump" "$RUNNER_TEMP/drill.key" "$RUNNER_TEMP/backup.age"
+          cd "$RUNNER_TEMP/drill" 2>/dev/null && supabase stop --no-backup || true
