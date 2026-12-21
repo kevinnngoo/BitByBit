@@ -1,0 +1,85 @@
+# Proves the backup scripts work end to end without touching production or
+# using any secret: build a database from our migrations, fill it with fake
+# data, dump, encrypt, decrypt, restore into a second empty database, verify.
+name: Backup self-test
+
+on:
+  pull_request:
+    paths:
+      - scripts/backup/**
+      - supabase/migrations/**
+      - .github/workflows/db-backup.yml
+      - .github/workflows/backup-selftest.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SUPABASE_CLI_VERSION: 3.6.0
+  DB: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+
+jobs:
+  round-trip:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+      - name: Install age
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq age
+
+      - name: Source database from our migrations
+        run: |
+          mkdir "$RUNNER_TEMP/source" && cd "$RUNNER_TEMP/source"
+          supabase init > /dev/null
+          cp -r "$GITHUB_WORKSPACE/supabase/migrations" supabase/
+          supabase db start
+          supabase migration up --local
+
+      - name: Fake data
+        run: |
+          psql "$DB" -X -q -v ON_ERROR_STOP=1 <<'SQL'
+          insert into auth.users (id, instance_id, aud, role, email) values
+            ('11111111-1111-4111-8111-111111111111', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'drill-a@example.test'),
+            ('22222222-2222-4222-8222-222222222222', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'drill-b@example.test');
+          insert into public.user_state (user_id, state, revision) values
+            ('11111111-1111-4111-8111-111111111111', '{"version": 3, "habits": [{"id": "h1"}]}', 4),
+            ('22222222-2222-4222-8222-222222222222', '{"version": 3}', 1);
+          insert into public.feedback (user_id, kind, message) values
+            ('11111111-1111-4111-8111-111111111111', 'idea', 'drill feedback');
+          insert into public.metric_daily (day, event, count) values (current_date, 'active_day', 2);
+          SQL
+
+      - name: Dump
+        run: bash scripts/backup/dump.sh "$DB" "$RUNNER_TEMP/dump"
+
+      - name: Encrypt and decrypt with a throwaway key
+        run: |
+          age-keygen -o "$RUNNER_TEMP/test.key" 2> /dev/null
+          tar -C "$RUNNER_TEMP/dump" -czf - . | age -R <(age-keygen -y "$RUNNER_TEMP/test.key") -o "$RUNNER_TEMP/backup.age"
+          mkdir "$RUNNER_TEMP/restored-files"
+          age -d -i "$RUNNER_TEMP/test.key" "$RUNNER_TEMP/backup.age" | tar -C "$RUNNER_TEMP/restored-files" -xzf -
+          diff -r "$RUNNER_TEMP/dump" "$RUNNER_TEMP/restored-files"
+
+      - name: Throw the source away; start an empty database
+        run: |
+          (cd "$RUNNER_TEMP/source" && supabase stop --no-backup)
+          mkdir "$RUNNER_TEMP/target" && cd "$RUNNER_TEMP/target"
+          supabase init > /dev/null
+          supabase db start
+
+      - name: Restore
+        run: bash scripts/backup/restore.sh "$RUNNER_TEMP/restored-files" "$DB"
+
+      - name: Verify
+        run: |
+          bash scripts/backup/verify.sh "$RUNNER_TEMP/restored-files" "$DB"
+          rev=$(psql "$DB" -X -A -t -c "select revision from public.user_state where user_id = '11111111-1111-4111-8111-111111111111'")
+          habit=$(psql "$DB" -X -A -t -c "select state->'habits'->0->>'id' from public.user_state where user_id = '11111111-1111-4111-8111-111111111111'")
+          [ "$rev" = 4 ] && [ "$habit" = h1 ] || { echo "::error::restored content differs (revision $rev, habit $habit)"; exit 1; }
+          echo "content verified"
