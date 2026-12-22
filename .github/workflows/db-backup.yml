@@ -26,6 +26,8 @@ concurrency:
 
 env:
   SUPABASE_CLI_VERSION: 3.6.0
+  AGE_VERSION: 1.4.0
+  AGE_SHA256: 63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd
   # Backblaze B2 through its S3-compatible API. The runner's AWS CLI does the talking.
   AWS_ACCESS_KEY_ID: ${{ secrets.B2_KEY_ID }}
   AWS_SECRET_ACCESS_KEY: ${{ secrets.B2_APP_KEY }}
@@ -45,8 +47,15 @@ jobs:
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: ${{ env.SUPABASE_CLI_VERSION }}
-      - name: Install age
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq age
+      - name: Install age ${{ env.AGE_VERSION }}
+        # Ubuntu's packaged age (1.1) can't use post-quantum keys (age1pq1...), which
+        # age 1.3+ creates by default. Use the official release, pinned by checksum.
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/age.tgz" "https://github.com/FiloSottile/age/releases/download/v$AGE_VERSION/age-v$AGE_VERSION-linux-amd64.tar.gz"
+          echo "$AGE_SHA256  $RUNNER_TEMP/age.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP"
+          sudo install -m 0755 "$RUNNER_TEMP"/age/age "$RUNNER_TEMP"/age/age-keygen "$RUNNER_TEMP"/age/age-plugin-pq /usr/local/bin/
+          age --version
 
       - name: Check setup
         env:
@@ -121,8 +130,15 @@ jobs:
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: ${{ env.SUPABASE_CLI_VERSION }}
-      - name: Install age
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq age
+      - name: Install age ${{ env.AGE_VERSION }}
+        # Ubuntu's packaged age (1.1) can't use post-quantum keys (age1pq1...), which
+        # age 1.3+ creates by default. Use the official release, pinned by checksum.
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/age.tgz" "https://github.com/FiloSottile/age/releases/download/v$AGE_VERSION/age-v$AGE_VERSION-linux-amd64.tar.gz"
+          echo "$AGE_SHA256  $RUNNER_TEMP/age.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP"
+          sudo install -m 0755 "$RUNNER_TEMP"/age/age "$RUNNER_TEMP"/age/age-keygen "$RUNNER_TEMP"/age/age-plugin-pq /usr/local/bin/
+          age --version
 
       - name: Fetch the newest backup
         run: |
