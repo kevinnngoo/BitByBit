@@ -42,6 +42,9 @@ jobs:
           sudo install -m 0755 "$RUNNER_TEMP"/age/age "$RUNNER_TEMP"/age/age-keygen "$RUNNER_TEMP"/age/age-plugin-pq /usr/local/bin/
           age --version
 
+      - name: Storage helper tests
+        run: bash scripts/backup/b2.test.sh
+
       - name: Source database from our migrations
         run: |
           mkdir "$RUNNER_TEMP/source" && cd "$RUNNER_TEMP/source"
