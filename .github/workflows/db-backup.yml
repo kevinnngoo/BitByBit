@@ -26,10 +26,11 @@ concurrency:
 
 env:
   SUPABASE_CLI_VERSION: 3.6.0
+  AGE_VERSION: 1.4.0
+  AGE_SHA256: 63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd
   # Backblaze B2 through its S3-compatible API. The runner's AWS CLI does the talking.
   AWS_ACCESS_KEY_ID: ${{ secrets.B2_KEY_ID }}
   AWS_SECRET_ACCESS_KEY: ${{ secrets.B2_APP_KEY }}
-  AWS_DEFAULT_REGION: us-east-1
   B2_ENDPOINT: ${{ secrets.B2_ENDPOINT }}
   B2_BUCKET: ${{ secrets.B2_BUCKET }}
 
@@ -45,8 +46,15 @@ jobs:
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: ${{ env.SUPABASE_CLI_VERSION }}
-      - name: Install age
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq age
+      - name: Install age ${{ env.AGE_VERSION }}
+        # Ubuntu's packaged age (1.1) can't use post-quantum keys (age1pq1...), which
+        # age 1.3+ creates by default. Use the official release, pinned by checksum.
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/age.tgz" "https://github.com/FiloSottile/age/releases/download/v$AGE_VERSION/age-v$AGE_VERSION-linux-amd64.tar.gz"
+          echo "$AGE_SHA256  $RUNNER_TEMP/age.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP"
+          sudo install -m 0755 "$RUNNER_TEMP"/age/age "$RUNNER_TEMP"/age/age-keygen "$RUNNER_TEMP"/age/age-plugin-pq /usr/local/bin/
+          age --version
 
       - name: Check setup
         env:
@@ -68,11 +76,14 @@ jobs:
 
       - name: Sanity-check against the previous backup
         run: |
-          s3() { aws s3 --endpoint-url "$B2_ENDPOINT" "$@"; }
+          source scripts/backup/b2.sh
           new="$RUNNER_TEMP/dump/counts.json"
           [ "$(jq .auth_users "$new")" -ge 1 ] || { echo "::error::backup has no users"; exit 1; }
           [ "$(jq .user_state "$new")" -ge 1 ] || { echo "::error::backup has no user_state rows"; exit 1; }
-          if s3 cp --only-show-errors "s3://$B2_BUCKET/latest-counts.json" "$RUNNER_TEMP/prev.json" 2>/dev/null; then
+          # A storage error stops the run here; it must never pass as "first backup".
+          have_previous=$(b2_exists latest-counts.json)
+          if [ "$have_previous" = yes ]; then
+            s3 cp --only-show-errors "s3://$B2_BUCKET/latest-counts.json" "$RUNNER_TEMP/prev.json"
             for t in auth_users user_state; do
               old=$(jq ".$t" "$RUNNER_TEMP/prev.json"); now=$(jq ".$t" "$new")
               echo "$t: $old -> $now"
@@ -96,13 +107,18 @@ jobs:
 
       - name: Upload
         run: |
-          s3() { aws s3 --endpoint-url "$B2_ENDPOINT" "$@"; }
+          source scripts/backup/b2.sh
           s3 cp --only-show-errors "$RUNNER_TEMP/$BACKUP_FILE" "s3://$B2_BUCKET/daily/$BACKUP_FILE"
           if [ "$(date -u +%u)" = 7 ]; then
             s3 cp --only-show-errors "$RUNNER_TEMP/$BACKUP_FILE" "s3://$B2_BUCKET/weekly/$BACKUP_FILE"
           fi
           s3 cp --only-show-errors "$RUNNER_TEMP/latest-counts.json" "s3://$B2_BUCKET/latest-counts.json"
-          echo "Uploaded $BACKUP_FILE"
+          # Read it back: the stored file must be the encrypted one we made, byte for byte.
+          s3 cp --only-show-errors "s3://$B2_BUCKET/daily/$BACKUP_FILE" "$RUNNER_TEMP/readback.age"
+          cmp "$RUNNER_TEMP/$BACKUP_FILE" "$RUNNER_TEMP/readback.age"
+          head -c 21 "$RUNNER_TEMP/readback.age" | grep -q '^age-encryption.org/v1' \
+            || { echo "::error::stored file isn't age-encrypted"; exit 1; }
+          echo "Uploaded $BACKUP_FILE; read back from B2, identical and encrypted"
 
       - name: Ping the dead-man's switch (optional)
         env:
@@ -121,12 +137,19 @@ jobs:
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: ${{ env.SUPABASE_CLI_VERSION }}
-      - name: Install age
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq age
+      - name: Install age ${{ env.AGE_VERSION }}
+        # Ubuntu's packaged age (1.1) can't use post-quantum keys (age1pq1...), which
+        # age 1.3+ creates by default. Use the official release, pinned by checksum.
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/age.tgz" "https://github.com/FiloSottile/age/releases/download/v$AGE_VERSION/age-v$AGE_VERSION-linux-amd64.tar.gz"
+          echo "$AGE_SHA256  $RUNNER_TEMP/age.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP"
+          sudo install -m 0755 "$RUNNER_TEMP"/age/age "$RUNNER_TEMP"/age/age-keygen "$RUNNER_TEMP"/age/age-plugin-pq /usr/local/bin/
+          age --version
 
       - name: Fetch the newest backup
         run: |
-          s3() { aws s3 --endpoint-url "$B2_ENDPOINT" "$@"; }
+          source scripts/backup/b2.sh
           latest=$(s3 ls "s3://$B2_BUCKET/daily/" | sort | tail -1)
           [ -n "$latest" ] || { echo "::error::No backups found in daily/"; exit 1; }
           name=$(awk '{print $4}' <<< "$latest")
