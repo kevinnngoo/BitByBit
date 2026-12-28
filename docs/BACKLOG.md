@@ -5,10 +5,10 @@ Prioritized findings (P0–P3) live in `docs/audit/2026-12-10-production-readine
 ## Needs the owner
 - [x] Create a Supabase project, apply `supabase/migrations`, set env vars
 - [x] Vercel project; first deploy
-- [ ] Backups: Supabase Pro or a scheduled dump, plus a tested restore (audit P0-2)
-- [ ] Confirm Supabase Auth "Allow new users to sign up" is off during the beta
+- [x] Backups: daily encrypted dump plus a weekly restore drill (`docs/operations/backups.md`)
+- [x] Confirm Supabase Auth "Allow new users to sign up" is off during the beta
 - [ ] Own domain + custom SMTP before more testers (built-in email is rate limited)
-- [ ] Fill placeholders in /privacy and /terms; legal review
+- [ ] Operator name, contact email and governing law in `src/lib/legal.ts`; legal review
 - [ ] Name/domain/trademark check for "BitByBit"
 
 ## Next up (code)
@@ -16,7 +16,7 @@ Prioritized findings (P0–P3) live in `docs/audit/2026-12-10-production-readine
 - [x] Tombstones in sync so deletions can't reappear after concurrent edits
 - [ ] Server-validated rewards if leaderboards/social features ever exist
 - [ ] Opt-in reminders (PWA), never guilt-based
-- [ ] Questions: Java 118 → 200; Python/JS/SQL to 50+ each; difficulty preference
+- [ ] Curriculum: selection and spaced review, then beginner Python, JavaScript and SQL (`docs/plans/2026-12-28-security-and-curriculum.md`)
 - [ ] Owner: Stripe test-mode setup (README "Enabling payments"), then decide refund policy and go-live
 - [ ] Server-side check of the free practice limit if abuse ever matters (today it's client-side)
 

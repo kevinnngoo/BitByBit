@@ -18,7 +18,7 @@ with no backend. What has and hasn't been exercised on production is tracked in
 
 | Area | What exists |
 | --- | --- |
-| Onboarding | Goal, Java level or topics, daily time, frequency, identity, optional Workout/Reading habits. Ends by launching the first challenge. |
+| Onboarding | Language, level or topics, daily time, frequency, identity, optional Workout/Reading habits. Ends by launching the first challenge. |
 | Daily challenge | 5 questions per local date (`daily:java:YYYY-MM-DD`), deterministic selection, one recent mistake resurfaced, write-once answers, resume after refresh, keyboard 1–4/Enter, explanations, question reports. |
 | Question bank | **118 original Java questions**, 23 topics. 133 code checks are compiled and run on a real JDK. Authoring helpers `predict()` and `choice()` in `src/content/java-helpers.ts`. |
 | Habit engine | Min/full goals; daily, specific-weekday and N×/week schedules with history (edits apply from today); manual logging with undo; 7-day backfill; archive and delete. |
@@ -34,10 +34,10 @@ with no backend. What has and hasn't been exercised on production is tracked in
 | Mobile / PWA | `public/manifest.webmanifest`, icons in `public/icons` + `src/app/apple-icon.png` (regenerate with `node scripts/generate-icons.mjs`), `public/sw.js` (network-first pages, cache-first hashed assets, never cross-origin), registered in production only. Install hint on Profile. Pinned answer bar on phones. |
 | Practice | Tabs for the path, study plans (one per curriculum group) and the question library (search; topic, difficulty, type and status filters; "Try" one question or practise five from the list, via `startPractice({kind:"pick"})`). Mistake review and history. Logic in `src/domain/library.ts`. |
 | Design system | `DESIGN.md` is the source of truth (hybrid direction: Studio frame, Pixel heart, RPG map). Skill map at `/map`, focus-mode lesson screen with a side-by-side code pane on desktop, the Bit companion (`src/components/brand/bit.tsx`) and the four-step Bit Calendar fill moment. |
-| Accounts & sync | Supabase magic link, guest→account merge, conflict-safe background sync, pull on focus, sign out (clears device), delete account, feedback form, question reports to the cloud. Local data belongs to the last account that synced (`src/sync/ownership.ts`). Signing in as someone else sets it aside under its owner's id instead of merging it. It is given back (with unsynced changes) when that account signs in on the device again, expires after 30 days, and "Erase all data" removes it. |
-| Database | `supabase/migrations/20261127000000_init.sql`: `user_state` (RLS, writes only via `save_state()` with optimistic concurrency), rate-limited `feedback`, `delete_my_account()`. `20261209000000_state_version_guard.sql` makes `save_state()` refuse older state versions (22023); the app then asks for a reload. Saves over the 2 MB `state_size` limit (23514) tell the person to export; Profile warns from 1.2 MB (`src/storage/size.ts`). All migrations are applied to production. |
+| Accounts & sync | Supabase magic link, guest→account merge after the person agrees (`docs/decisions/0001-sign-in-consent.md`), conflict-safe background sync, pull on focus, sign out (clears device), delete account, feedback form, question reports to the cloud. Local data belongs to the last account that synced (`src/sync/ownership.ts`). Signing in as someone else sets it aside under its owner's id instead of merging it. It is given back (with unsynced changes) when that account signs in on the device again, expires after 30 days, and "Erase all data" removes it. |
+| Database | `supabase/migrations/20261127000000_init.sql`: `user_state` (RLS, writes only via `save_state()` with optimistic concurrency), rate-limited `feedback`, `delete_my_account()`. `20261209000000_state_version_guard.sql` makes `save_state()` refuse older state versions (22023); the app then asks for a reload. Saves over the 2 MB `state_size` limit (23514) tell the person to export; Profile warns from 1.2 MB (`src/storage/size.ts`). Migrations through `20261209…` are applied to production; the two `20261228…` ones (least privilege, guest feedback) need the owner's approval and must go in before the app that uses them. |
 | Recovery | `src/app/error.tsx` / `global-error.tsx` show an error screen (try again, reload, download raw data). A tab left open across a deploy can't load code that no longer exists, and Next then waits forever instead of throwing, so `src/features/errors/stale-assets.tsx` watches for failed loads of the app's own scripts and stylesheets: it reloads once (guarded, online only), then shows a Reload message instead of a blank page. Profile → Import a backup merges an export like a second device (`src/storage/import.ts`). |
-| Pages | Landing (no invented claims), `/privacy` and `/terms` (drafts with placeholders), light/dark, responsive with bottom nav on mobile and sidebar on desktop. |
+| Pages | Landing (no invented claims), `/privacy` and `/terms` (drafts; owner details in `src/lib/legal.ts`), light/dark, responsive with bottom nav on mobile and sidebar on desktop. |
 | Tooling | Vitest, Playwright (desktop + mobile), GitHub Actions CI, static export (`build:static`) + `scripts/prepare-preview.mjs`. |
 
 ### Verification (Dec 10, 2026)
@@ -69,7 +69,7 @@ Controlled beta status and the full owner checklist: **`docs/BETA.md`**. Shareab
 - Live: https://bitbybit-fawn.vercel.app (Vercel `bitbybit`, Hobby). Supabase `osyxikcnefwqnekfcigm` has all migrations
   including `beta_telemetry` (applied via the connector; the CLI needs `supabase migration repair` before `db push`).
 1. Supabase Auth: Site URL + redirect URLs, turn off "Allow new users to sign up", custom SMTP (Resend needs a domain).
-2. Fill placeholders in `/privacy` and `/terms` ([owner name], [contact email], [jurisdiction], refund policy) and get a legal review.
+2. Fill in `src/lib/legal.ts` (operator, contact email, governing law) and get a legal review.
 3. Stripe stays in test mode and unset on Vercel. Going live is your call, after legal review and moving off Vercel Hobby.
 4. Check the name, domain and trademark for "BitByBit" before committing to the brand.
 

@@ -42,3 +42,6 @@ e2e/                    Playwright journeys (desktop + mobile)
 - Local state stays the UI's source of truth (instant, offline). Off entirely when env vars are unset.
 - Trade-off: a document per user is simple and cheap. Move to normalized tables when server-side
   analytics, leaderboards, or validated rewards need them.
+
+## Decision notes
+Why sign-in, database permissions and guest feedback work the way they do: `docs/decisions/`.

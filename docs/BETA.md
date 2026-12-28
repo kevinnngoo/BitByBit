@@ -27,7 +27,7 @@ The app always asks Supabase to return to `<current site>/auth/callback`. If tha
 Supabase's built-in email sender only delivers to members of your Supabase team, at about 2 emails an hour. That's enough to test with your own address before you set up Resend.
 
 1. Open the production site and go to Profile, then Account. Enter your email and choose "Email me a link".
-2. Open the link on the same device. You should land on "Signing you in…" and then on Profile, showing "Synced".
+2. Open the link on the same device. You should land on "Signing you in…" and then on Profile. If this device has guest progress, choose "Add my progress". It then shows "Synced".
 
 If you see "Email address not authorized", the address isn't on your Supabase team; use the one you signed up to Supabase with.
 
@@ -38,7 +38,7 @@ Two layers:
 - **The app:** while `NEXT_PUBLIC_SIGNUPS_OPEN` is unset, the sign-in form only emails links to existing accounts. Anyone else sees that accounts are invite-only and that they can keep using BitByBit as a guest.
 - **Supabase (the real lock):** Authentication → Sign In / Providers → turn off **Allow new users to sign up**. Keep the Email provider on.
 
-**Inviting a tester:** Authentication → Users → Add user → **Send invitation**. They get an invite email, and the link signs them straight in. Dashboard invite links arrive in a different format from sign-in links, and the app handles both. Invites to people outside your Supabase team need custom SMTP (section 4).
+**Inviting a tester:** Authentication → Users → Add user → **Send invitation**. They get an invite email, and the link asks them to confirm the account before signing in. If they already have progress on that device, the app also asks before adding it to the account. Invites to people outside your Supabase team need custom SMTP (section 4).
 
 **Guests aren't affected.** Guest mode never signs in. It only stores progress in the browser and sends the anonymous counters in section 10.
 
@@ -67,7 +67,7 @@ Checked on Resend's and Supabase's sites on 2026-12-07.
 
 ## 5. Guest-to-account migration and sync
 
-1. **PC:** use BitByBit as a guest for a bit (finish the daily challenge, log a habit), then sign in. Check that the guest progress is still there.
+1. **PC:** use BitByBit as a guest for a bit (finish the daily challenge, log a habit), then sign in and choose "Add my progress". Check that the guest progress is still there.
 2. **Phone:** open the site, sign in with the same email, and check that the PC's progress appears.
 3. **Phone:** log something. **PC:** switch back to the tab; it pulls changes when it regains focus, after up to 30 seconds. Check that it appears.
 4. **Both offline:** edit on both while offline, reconnect, and check that both edits are kept.
@@ -118,14 +118,14 @@ Both write to Supabase through two functions. Nobody can read them back through 
 
 ## Feedback
 
-- **In the app:** signed-in testers send bugs, ideas and questions from Profile, then Feedback. A "Send beta feedback" link is in the sidebar on desktop and in the top bar on mobile.
-- **Reading it:** query 4 in `beta-metrics.sql` lists feedback with each tester's email, so you can reply.
-- **Guests:** set `NEXT_PUBLIC_SUPPORT_EMAIL` if guests should be able to email feedback too.
+- **In the app:** anyone, including guests, can send bugs, ideas and questions from Profile, then Feedback. A "Send beta feedback" link is in the sidebar on desktop and in the top bar on mobile.
+- **Reading it:** query 4 in `beta-metrics.sql` lists feedback with each tester's email, so you can reply. Guest messages show "(guest)" and can't be answered.
+- **Limits:** signed-in testers can send 20 an hour. Guests can send 10 a day per network and 200 a day in total.
 
 ## Before inviting testers
 
 - [ ] Sections 1–3 are done in Supabase, and your own sign-in works.
 - [ ] Custom SMTP is set up (section 4), or you've chosen the Gmail stopgap.
-- [ ] The placeholders in `/privacy` and `/terms` are filled in, including your contact email.
+- [ ] Your details are filled in in `src/lib/legal.ts`: name, contact email and governing law.
 - [ ] Two-factor authentication is on for Vercel, Supabase and GitHub.
 - [ ] Note: Vercel's Hobby plan is for personal, non-commercial projects. A free beta is fine, but move to Vercel Pro before charging anyone.
