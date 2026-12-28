@@ -8,8 +8,10 @@ mkdir -p "$out"
 supabase db dump --db-url "$db_url" --role-only -f "$out/roles.sql"
 supabase db dump --db-url "$db_url" -f "$out/schema.sql"
 # Supabase-managed vector tables refuse writes on restore; Supabase's guide excludes them.
+# The guest feedback counters hold hashed network addresses meant to last a day, so backups skip them.
 supabase db dump --db-url "$db_url" --data-only --use-copy \
-  -x storage.buckets_vectors -x storage.vector_indexes -f "$out/data.sql"
+  -x storage.buckets_vectors -x storage.vector_indexes \
+  -x public.guest_feedback_days -x public.guest_feedback_senders -f "$out/data.sql"
 psql "$db_url" -X -A -t -v ON_ERROR_STOP=1 -f "$here/counts.sql" > "$out/counts.json"
 for f in schema.sql data.sql counts.json; do
   [ -s "$out/$f" ] || { echo "::error::$f is empty"; exit 1; }
