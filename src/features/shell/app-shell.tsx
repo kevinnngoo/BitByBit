@@ -131,6 +131,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           {snap.status === "ready" && snap.saveFailed && (
             <Banner>Your browser blocked saving. Progress from this session may not be kept after you close the tab.</Banner>
           )}
+          {sync.claim && !pathname.startsWith("/profile") && !focusMode && (
+            <Banner>
+              You&apos;re almost signed in. Your progress isn&apos;t syncing yet.{" "}
+              <Link href="/profile" className="font-semibold underline underline-offset-4">
+                Finish signing in
+              </Link>
+            </Banner>
+          )}
           {state?.timer && !pathname.startsWith("/focus") && !focusMode && (
             <Link
               href="/focus"

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { Wordmark } from "@/components/brand/logo";
 import { ButtonLink } from "@/components/ui/button";
+import { SIGNUPS_OPEN } from "@/lib/signups";
 import { startSync, useSyncStatus } from "@/sync/engine";
 import { AccountCard } from "./account-card";
 
@@ -41,7 +42,7 @@ export function SignInView() {
             <Link href="/start" className="font-medium text-accent underline-offset-4 hover:underline">
               Start as a guest
             </Link>
-            . You can save your progress to an account later.
+            . {SIGNUPS_OPEN ? "You can save your progress to an account later." : "Your progress stays on this device, and you can add it to an account if you're invited later."}
           </p>
         )}
       </main>

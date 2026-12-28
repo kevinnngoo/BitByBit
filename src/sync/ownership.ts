@@ -1,12 +1,18 @@
 /**
  * Local data belongs to the last account that synced on this device (recorded in sync meta),
- * or to nobody (guest data). Guest data joins the account that signs in. Another account's
+ * or to nobody (guest data). Guest data joins an account only after the person agrees
+ * (guestProgressNeedsConsent). Another account's
  * data never does: it is set aside so a shared browser can't mix two people's progress.
  */
 export type LocalDataAction = "merge" | "set-aside";
 
 export function localDataOnSignIn(owner: string | null, signingIn: string): LocalDataAction {
   return owner === null || owner === signingIn ? "merge" : "set-aside";
+}
+
+/** Guest progress exists and nobody owns it yet: ask before it goes into any account. */
+export function guestProgressNeedsConsent(owner: string | null, localIsEmpty: boolean): boolean {
+  return owner === null && !localIsEmpty;
 }
 
 /**

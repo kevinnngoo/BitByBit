@@ -404,7 +404,7 @@ function ReportDialog({ open, onClose, questionId }: { open: boolean; onClose: (
       {sent ? (
         <div className="flex flex-col gap-4">
           <p className="text-sm text-ink" role="status">
-            {delivered ? "Thanks! Your report was sent to the BitByBit team." : "Thanks! Your report is saved on this device. Sign in to send reports straight to the team."}
+            {delivered ? "Thanks! Your report was sent to the BitByBit team." : "Thanks! Your report is saved on this device, but we couldn't send it just now."}
           </p>
           <div className="flex justify-end">
             <Button onClick={close}>Done</Button>
@@ -416,7 +416,7 @@ function ReportDialog({ open, onClose, questionId }: { open: boolean; onClose: (
           onSubmit={(e) => {
             e.preventDefault();
             dispatch((s, ctx) => reportQuestion(s, { questionId, reason, note: note.trim() || undefined }, ctx));
-            // Also send it to the team when signed in (best effort; the local copy is kept either way).
+            // Also send it to the team (best effort; the local copy is kept either way).
             void submitFeedback({ kind: "bug", questionId, message: `[${reason}] ${note.trim() || "(no details)"}` }).then((r) => setDelivered(r.ok));
             setSent(true);
           }}
