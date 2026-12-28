@@ -4,7 +4,6 @@ async function onboard(page: Page) {
   await page.goto("/");
   await page.getByRole("link", { name: "Start your first challenge" }).click();
   await page.getByRole("button", { name: "Get started" }).click();
-  await page.getByRole("button", { name: /Move to a better tech job/ }).click();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: /Reading/ }).click();

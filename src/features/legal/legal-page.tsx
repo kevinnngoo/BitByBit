@@ -1,6 +1,28 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Wordmark } from "@/components/brand/logo";
+import { LEGAL } from "@/lib/legal";
+
+/** How to reach us: the contact address once there is one, and always the in-app form. */
+export function LegalContact() {
+  return (
+    <>
+      send feedback from your{" "}
+      <Link href="/profile#feedback" className="font-medium text-accent underline underline-offset-4">
+        Profile
+      </Link>
+      {LEGAL.contactEmail && (
+        <>
+          {" "}
+          or email{" "}
+          <a href={`mailto:${LEGAL.contactEmail}`} className="font-medium text-accent underline underline-offset-4">
+            {LEGAL.contactEmail}
+          </a>
+        </>
+      )}
+    </>
+  );
+}
 
 export function LegalPage({ title, updated, children }: { title: string; updated: string; children: ReactNode }) {
   return (

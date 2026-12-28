@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { LegalPage } from "@/features/legal/legal-page";
+import { LegalContact, LegalPage } from "@/features/legal/legal-page";
 
 export const metadata: Metadata = { title: "Privacy" };
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy policy" updated="December 4, 2026">
+    <LegalPage title="Privacy policy" updated="December 28, 2026">
       <p>
         BitByBit helps you build a consistent learning habit. We collect as little as possible to do that, we don&apos;t sell your data, and we
         don&apos;t show ads.
@@ -15,7 +15,7 @@ export default function PrivacyPage() {
         <h2>Without an account</h2>
         <p>
           Your habits, challenge answers, coding sessions and settings are stored only in your browser&apos;s local storage on your device. They are
-          not sent to us. Clearing your browser data erases them, so use Profile → Export data to keep a copy.
+          not sent to us unless you sign in and choose to add them to your account. Clearing your browser data erases them, so use Profile → Export data to keep a copy.
         </p>
       </section>
 
@@ -34,7 +34,20 @@ export default function PrivacyPage() {
       </section>
 
       <section>
+        <h2>Feedback without an account</h2>
+        <p>
+          If you send feedback or report a question as a guest, we store the message, its type, the question it&apos;s about and the time. It
+          isn&apos;t linked to you, so we can&apos;t reply to it or find it for you later. Please leave out personal details.
+        </p>
+        <p>
+          To limit spam, we count messages per internet connection. We don&apos;t store your IP address. We store a scrambled code made from it with a
+          key that changes every day, and delete both when the first guest feedback of a later day arrives.
+        </p>
+      </section>
+
+      <section>
         <h2>With an account</h2>
+        <p>Accounts are invite-only during the beta.</p>
         <ul>
           <li>
             <strong>Email address:</strong> to sign you in with a one-time link.
@@ -58,9 +71,10 @@ export default function PrivacyPage() {
       <section>
         <h2>Service providers</h2>
         <p>
-          Account data and the anonymous totals above are stored with Supabase (database and authentication). Sign-in emails are delivered by our email provider. Payments for Pro are processed by Stripe, which receives your email
-          address and payment details under its own privacy policy. The website is hosted by our hosting provider. These providers process
-          data on our behalf under their own security and privacy terms. We don&apos;t use third-party analytics, cookies for tracking, or advertising trackers.
+          Account data, feedback and the anonymous totals above are stored with Supabase, which also handles sign-in and sends the sign-in emails.
+          Vercel hosts the website. Encrypted backups are created with GitHub Actions and stored with Backblaze. Like any website, these companies&apos; servers see your IP address when you
+          connect to them. They process data under their own security and privacy terms. If paid plans open, payments will be handled by Stripe,
+          which will receive your email address and payment details under its own privacy policy. We don&apos;t use third-party analytics, cookies for tracking, or advertising trackers.
         </p>
       </section>
 
@@ -68,7 +82,8 @@ export default function PrivacyPage() {
         <h2>Your choices</h2>
         <ul>
           <li>Export all your data at any time from Profile.</li>
-          <li>Delete your account from Profile. This permanently deletes your synced data and feedback.</li>
+          <li>Delete your account from Profile. This deletes your synced data and the feedback you sent while signed in. Copies in our encrypted
+            backups are deleted on a schedule, within about 12 weeks.</li>
           <li>Signing out removes your data from that device; it stays in your account until you delete it.</li>
         </ul>
       </section>
@@ -89,7 +104,7 @@ export default function PrivacyPage() {
       <section>
         <h2>Changes and contact</h2>
         <p>
-          We&apos;ll update this page if our practices change. Questions or requests: [contact email].
+          We&apos;ll update this page if our practices change. For questions or requests, <LegalContact />.
         </p>
       </section>
     </LegalPage>
