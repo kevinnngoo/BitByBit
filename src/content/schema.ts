@@ -48,6 +48,8 @@ const checkSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("stdoutMatches"), program: z.string(), pattern: z.string() }),
   /** Program compiles but throws `exception` at runtime (Java simple class name, Python/JS error name, SQL: "error"). */
   z.object({ kind: z.literal("throws"), program: z.string(), exception: z.string() }),
+  /** A wrong option, run in place: the program must fail or print something other than `expected`. */
+  z.object({ kind: z.literal("stdoutNot"), program: z.string(), expected: z.string() }),
   z.object({ kind: z.literal("compiles"), program: z.string() }),
   z.object({ kind: z.literal("compileError"), program: z.string() }),
 ]);
