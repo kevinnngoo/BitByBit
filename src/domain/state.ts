@@ -1,3 +1,4 @@
+import { PREREQUISITES } from "@/content/topic-graph";
 import { addDays, diffDays, type LocalDate, type Weekday } from "@/lib/dates";
 import { TOPIC_BY_ID } from "@/content/topics";
 import { CONTENT_VERSION, availableTopics, getQuestion, questionsFor } from "@/content/bank";
@@ -9,8 +10,8 @@ import {
   DAILY_QUESTION_COUNT,
   mistakeQuestionIds,
   PRACTICE_QUESTION_COUNT,
-  selectQuestions,
 } from "./challenge";
+import { selectQuestions } from "./selection";
 import { upsertCompletion } from "./completions";
 import { applyDayCredit, BACKFILL_DAYS, dayLevel, inCreditWindow } from "./credit";
 import { completionKey, knownRev, nextMeta, tombstoneFor } from "./versioning";
@@ -320,6 +321,10 @@ export function topicsInLanguage(state: AppState, language: LanguageId): string[
   return state.profile.learningTopics.filter((t) => ids.has(t));
 }
 
+function curriculum(language: LanguageId) {
+  return { bank: questionsFor(language), topicOrder: availableTopics(language).map((t) => t.id), prerequisites: PREREQUISITES[language] };
+}
+
 /**
  * Start (or resume) today's daily challenge in the active language. Exactly one
  * per local date: switching language mid-day doesn't open a second, rewarded one.
@@ -329,7 +334,7 @@ export function startDailyChallenge(state: AppState, ctx: ActionContext): AppSta
   const language = state.profile.language;
   const id = dailyAttemptId(language, ctx.today);
   const questionIds = selectQuestions({
-    bank: questionsFor(language),
+    ...curriculum(language),
     topics: topicsInLanguage(state, language),
     attempts: state.attempts,
     today: ctx.today,
@@ -367,7 +372,7 @@ export function startPractice(
   } else {
     const inLanguage = new Set(availableTopics(language).map((t) => t.id));
     questionIds = selectQuestions({
-      bank,
+      ...curriculum(language),
       topics: mode.topics.filter((t) => inLanguage.has(t)),
       attempts: state.attempts,
       today: ctx.today,
@@ -375,6 +380,7 @@ export function startPractice(
       count: PRACTICE_QUESTION_COUNT,
       maxReview: 0,
       maxPerTopic: PRACTICE_QUESTION_COUNT,
+      stayOnTopics: true,
     });
   }
   if (questionIds.length === 0) return { state, attemptId: null };

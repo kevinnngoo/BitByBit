@@ -137,3 +137,53 @@ export function choiceIn(language: LanguageId, q: ChoiceInput): QuestionInput {
     version: 1,
   };
 }
+
+// --- Fill in the blank ------------------------------------------------------
+
+interface FillInput extends Omit<BaseInput, "prompt"> {
+  prompt: string;
+  /** What the program prints once the right option is in place. */
+  expected: string;
+  type?: "fill_blank" | "spot_bug" | "choose_implementation";
+}
+
+export const BLANK = "____";
+
+/**
+ * Every option is put in the blank and run: the right one must print `expected` and each wrong one
+ * must not. That catches the classic multiple-choice mistake, a "wrong" answer that also works.
+ */
+function fill(language: LanguageId, q: FillInput, code: string, program: string): QuestionInput {
+  const { expected, type = "fill_blank", options, correct, tags, ...rest } = q;
+  const put = (option: string) => program.replace(BLANK, () => option);
+  return {
+    id: rest.id,
+    language,
+    topic: rest.topic,
+    subtopic: rest.subtopic,
+    difficulty: rest.difficulty,
+    type,
+    prompt: rest.prompt,
+    code,
+    codeOptions: true,
+    options: options.map((text, i) => ({ id: IDS[i], text })),
+    correctOptionId: IDS[correct],
+    explanation: rest.explanation,
+    objective: rest.objective,
+    tags: tags ?? [],
+    version: 1,
+    checks: options.map((o, i) => ({ kind: i === correct ? ("stdout" as const) : ("stdoutNot" as const), program: put(o), expected })),
+  };
+}
+
+export function fillPy(q: FillInput & { code: string }): QuestionInput {
+  return fill("python", q, q.code, q.code);
+}
+
+export function fillJs(q: FillInput & { code: string }): QuestionInput {
+  return fill("javascript", q, q.code, q.code);
+}
+
+export function fillSql(q: FillInput & { tables: SqlTable[]; query: string }): QuestionInput {
+  return fill("sql", q, `${sqlPreview(q.tables)}\n\n${q.query.trim()}`, `${sqlSetup(q.tables)}\n${q.query.trim()}`);
+}

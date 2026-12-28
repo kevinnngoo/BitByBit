@@ -59,8 +59,8 @@ export function learningPath(map: SkillMap): LearningPath {
 
 /**
  * Questions for one lesson on one topic. Deterministic for a seed.
- * Order of priority: never seen, then last answered wrong, then the ones
- * answered correctly longest ago. Never pads with other topics, so a lesson
+ * Order of priority: never seen (easiest first), then last answered wrong, then the
+ * ones answered correctly longest ago. Never pads with other topics, so a lesson
  * on a small topic is simply shorter.
  */
 export function lessonQuestions(input: {
@@ -80,7 +80,7 @@ export function lessonQuestions(input: {
   };
   const age = (q: Question) => history.get(q.id)?.lastAnsweredOn ?? "";
   return seededShuffle(pool, hashString(input.seed))
-    .sort((a, b) => bucket(a) - bucket(b) || (bucket(a) === 2 ? age(a).localeCompare(age(b)) : 0))
+    .sort((a, b) => bucket(a) - bucket(b) || (bucket(a) === 0 ? a.difficulty - b.difficulty : bucket(a) === 2 ? age(a).localeCompare(age(b)) : 0))
     .slice(0, count)
     .map((q) => q.id);
 }

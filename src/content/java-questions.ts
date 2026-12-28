@@ -13,8 +13,6 @@ import { JAVA_QUESTIONS_2 } from "./java-questions-2";
  * Bump a question's `version` whenever its meaning or answer changes.
  */
 
-export const JAVA_BANK_VERSION = 1;
-
 // --- Shared snippets -------------------------------------------------------
 
 const scannerCode = `Scanner in = new Scanner(System.in);

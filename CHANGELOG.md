@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0: A curriculum that starts at the beginning
+- 149 new beginner questions: Python 31 → 83, JavaScript 27 → 83, SQL 24 → 65. JavaScript gains "Conditionals & loops".
+- Daily challenges follow your level: topics start on Easy, and harder questions open as you get answers right.
+- Spaced review: missed questions return after 1, 3, 7, 16 and 35 days, up to two in a daily, marked "Review". It uses your existing answers.
+- Lessons start with the easiest questions.
+- Every option of a fill-in question is run, so a "wrong" answer that also works fails the build.
+
 ## 0.4.0: More languages and BitByBit Pro
 - New languages, each with its own learning path, daily challenge and topics: Python (31 questions, 10 skills),
   JavaScript (27, 9 skills) and SQL (24, 8 skills). Every code question is run for real by `npm run verify:questions`

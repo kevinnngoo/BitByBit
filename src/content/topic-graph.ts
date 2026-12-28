@@ -49,8 +49,9 @@ export const PREREQUISITES: Readonly<Record<LanguageId, Prerequisites>> = {
   javascript: {
     "js-basics": [],
     "js-equality": ["js-basics"],
+    "js-control": ["js-equality"],
     "js-strings": ["js-basics"],
-    "js-functions": ["js-equality"],
+    "js-functions": ["js-control"],
     "js-arrays": ["js-functions"],
     "js-objects": ["js-functions"],
     "js-closures": ["js-functions", "js-objects"],

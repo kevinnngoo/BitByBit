@@ -16,12 +16,12 @@ Prioritized findings (P0–P3) live in `docs/audit/2026-12-10-production-readine
 - [x] Tombstones in sync so deletions can't reappear after concurrent edits
 - [ ] Server-validated rewards if leaderboards/social features ever exist
 - [ ] Opt-in reminders (PWA), never guilt-based
-- [ ] Curriculum: selection and spaced review, then beginner Python, JavaScript and SQL (`docs/plans/2026-12-28-security-and-curriculum.md`)
+- [x] Curriculum: level-aware selection, spaced review, beginner Python, JavaScript and SQL (`docs/CURRICULUM.md`)
+- [ ] Curriculum: next batches toward the long-term targets; run `supabase/queries/learning.sql` every two weeks
 - [ ] Owner: Stripe test-mode setup (README "Enabling payments"), then decide refund policy and go-live
 - [ ] Server-side check of the free practice limit if abuse ever matters (today it's client-side)
 
 ## Ideas / later
-- [ ] Difficulty preference and smarter selection weighting by topic standing
 - [x] Weekly recap ("you showed up 4 of 5 planned days")
 - [x] Achievements (First Bit, First full week, Returned after a miss)
 - [x] Micro-journal on completions (habit pages and journal, Dec 2026)

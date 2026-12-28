@@ -8,7 +8,7 @@ import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { QUESTIONS } from "./bank";
 import type { QuestionCheck } from "./schema";
 
@@ -78,8 +78,13 @@ function formatRows(rows: Record<string, unknown>[]): string {
     .join("\n");
 }
 
+// Starting PostgreSQL takes about a second, so all checks share one and each begins with an empty schema.
+const db = new PGlite();
+afterAll(() => db.close());
+
 async function runSql(program: string): Promise<{ ok: true; out: string } | { ok: false; error: string }> {
-  const db = new PGlite();
+  await db.exec("ROLLBACK; DROP SCHEMA public CASCADE; CREATE SCHEMA public;");
+  await db.exec("DISCARD ALL");
   try {
     const results = await db.exec(program);
     const last = results.at(-1);
@@ -90,8 +95,6 @@ async function runSql(program: string): Promise<{ ok: true; out: string } | { ok
     return { ok: true, out: formatRows((last?.rows ?? []) as Record<string, unknown>[]) };
   } catch (e) {
     return { ok: false, error: (e as Error).message };
-  } finally {
-    await db.close();
   }
 }
 
@@ -117,6 +120,9 @@ describe("Python and JavaScript question checks", () => {
         expect(r.code, r.stderr).toBe(0);
         expect(normalize(r.stdout)).toBe(check.expected);
         break;
+      case "stdoutNot":
+        expect(r.syntaxOk && r.code === 0 && normalize(r.stdout) === check.expected, "this wrong option also works").toBe(false);
+        break;
       case "stdoutMatches":
         expect(r.code, r.stderr).toBe(0);
         expect(normalize(r.stdout)).toMatch(new RegExp(`^(?:${check.pattern})$`));
@@ -138,6 +144,8 @@ describe("SQL question checks (PostgreSQL via PGlite)", () => {
     } else if (check.kind === "stdout") {
       expect(r.ok, r.ok ? "" : r.error).toBe(true);
       if (r.ok) expect(r.out).toBe(check.expected);
+    } else if (check.kind === "stdoutNot") {
+      expect(r.ok && r.out === check.expected, "this wrong option also works").toBe(false);
     } else if (check.kind === "stdoutMatches") {
       expect(r.ok, r.ok ? "" : r.error).toBe(true);
       if (r.ok) expect(r.out).toMatch(new RegExp(`^(?:${check.pattern})$`));
