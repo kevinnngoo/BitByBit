@@ -80,7 +80,7 @@ function Practice({ state, today }: { state: AppState; today: LocalDate }) {
               ? `Done: ${attemptScore(daily).correct}/${attemptScore(daily).total} correct. A new set unlocks tomorrow.`
               : daily
                 ? `In progress (${LANGUAGES[daily.language].name}).`
-                : `Five ${lang.name} questions picked for your topics, plus one thing you missed recently.`}
+                : `Five ${lang.name} questions at your level, including up to two you've seen before and are due to review.`}
           </p>
           <ButtonLink href="/challenge?daily=1" className="mt-4 self-start" variant={daily?.completedAt ? "secondary" : "primary"}>
             {daily?.completedAt ? "See results" : daily ? "Resume" : "Start"} <ArrowRight size={16} aria-hidden="true" />

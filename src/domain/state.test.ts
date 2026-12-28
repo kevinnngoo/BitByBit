@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { effectiveCompletions } from "./credit";
 import { QUESTIONS, getQuestion } from "@/content/bank";
+import { ALL_TOPICS } from "@/content/topics";
 import { addDays } from "@/lib/dates";
-import { attemptScore, mistakeQuestionIds, optionOrder, selectQuestions, topicPerformance } from "./challenge";
+import { attemptScore, mistakeQuestionIds, optionOrder, topicPerformance } from "./challenge";
+import { selectQuestions } from "./selection";
 import { indexCompletions, levelOn } from "./completions";
 import {
   addSession,
@@ -22,6 +24,7 @@ import { computeXp, levelInfo, XP_RULES } from "./xp";
 import type { AppState } from "./types";
 
 const TODAY = "2026-11-25";
+const CURRICULUM = { bank: QUESTIONS, topicOrder: ALL_TOPICS.map((t) => t.id), prerequisites: {} };
 const answers: OnboardingAnswers = {
   careerGoal: "better-job",
   learningTopics: [],
@@ -121,18 +124,18 @@ describe("daily challenge", () => {
     for (const q of QUESTIONS) counts.set(q.topic, (counts.get(q.topic) ?? 0) + 1);
     const [topic, n] = [...counts].sort((a, b) => a[1] - b[1])[0];
     expect(n).toBeLessThan(5);
-    const ids = selectQuestions({ bank: QUESTIONS, topics: [topic], attempts: [], today: TODAY, seed: "y", count: 5, maxPerTopic: 5 });
+    const ids = selectQuestions({ ...CURRICULUM, stayOnTopics: true, topics: [topic], attempts: [], today: TODAY, seed: "y", count: 5, maxPerTopic: 5 });
     expect(ids).toHaveLength(5);
     expect(ids.filter((id) => getQuestion(id)!.topic === topic)).toHaveLength(n);
   });
 
   it("prefers the user's chosen topics", () => {
-    const ids = selectQuestions({ bank: QUESTIONS, topics: ["loops", "strings"], attempts: [], today: TODAY, seed: "x", count: 5, maxPerTopic: 5 });
+    const ids = selectQuestions({ ...CURRICULUM, stayOnTopics: true, topics: ["loops", "strings"], attempts: [], today: TODAY, seed: "x", count: 5, maxPerTopic: 5 });
     for (const id of ids) expect(["loops", "strings"]).toContain(getQuestion(id)!.topic);
   });
 
   it("is deterministic per seed and keeps option order stable", () => {
-    const args = { bank: QUESTIONS, topics: [], attempts: [], today: TODAY, count: 5 };
+    const args = { ...CURRICULUM, topics: [], attempts: [], today: TODAY, count: 5 };
     expect(selectQuestions({ ...args, seed: "a" })).toEqual(selectQuestions({ ...args, seed: "a" }));
     const q = QUESTIONS[0];
     expect(optionOrder("x", q.id, q.options)).toEqual(optionOrder("x", q.id, q.options));

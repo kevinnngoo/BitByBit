@@ -13,6 +13,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { BitProgress, Card, Pill, inputClass } from "@/components/ui/primitives";
 import { attemptScore, optionOrder } from "@/domain/challenge";
 import { lessonTopicOf } from "@/domain/path";
+import { isReviewIn } from "@/domain/review";
 import { skillMapFor } from "@/domain/skill-map";
 import { BitMarker, STANDING_LABEL } from "@/features/map/standing";
 import { languageName } from "@/content/languages";
@@ -147,6 +148,11 @@ function Runner({ attempt, state }: { attempt: ChallengeAttempt; state: AppState
           <Pill tone="accent">{topicName(question.topic)}</Pill>
           <Pill>{languageName(question.language)}</Pill>
           <Pill>{DIFFICULTY_LABELS[question.difficulty]}</Pill>
+          {isReviewIn(state.attempts, attempt, question.id) && (
+            <Pill tone="xp">
+              <RotateCcw size={12} aria-hidden="true" /> Review
+            </Pill>
+          )}
           <span className="text-xs font-medium text-faint">{QUESTION_TYPE_LABELS[question.type]}</span>
         </div>
 
@@ -316,7 +322,7 @@ function Summary({ attempt, state }: { attempt: ChallengeAttempt; state: AppStat
           {correct === total
             ? "Clean sweep. Nicely done."
             : correct >= total / 2
-              ? "Solid work. The ones you missed will come back for review."
+              ? "Solid work. The ones you missed will come back in a later challenge."
               : "Showing up is what counts. Every miss is now on your review list."}
         </p>
       </div>

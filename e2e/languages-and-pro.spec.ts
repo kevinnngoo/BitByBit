@@ -19,7 +19,7 @@ test("a new user can pick Python, gets a Python daily challenge, and can switch 
   await expect(page.getByText(/^SQL, five questions at a time/)).toBeVisible();
   await page.getByRole("button", { name: /^SELECT & WHERE: Not started/ }).click();
   await expect(page.getByText("SELECT & WHERE").first()).toBeVisible();
-  await expect(page.locator(".code-block").first()).toContainText("-- employees");
+  await expect(page.locator(".code-block").first()).toContainText(/-- \w+ +\|/);
 });
 
 test("pricing explains free vs Pro honestly, and payments stay off until configured", async ({ page, request }) => {

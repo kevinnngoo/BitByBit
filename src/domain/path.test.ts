@@ -108,6 +108,14 @@ describe("learning path", () => {
     expect(picked.at(-2)).toBe(b.id);
   });
 
+  it("starts a new topic with its easy questions", () => {
+    const topic = "js-functions";
+    for (const seed of ["a", "b", "c", "d", "e"]) {
+      const picked = lessonQuestions({ bank: QUESTIONS, topic, attempts: [], seed }).map((id) => getQuestion(id)!.difficulty);
+      expect(picked).toEqual([1, 1, 1, 1, 1]);
+    }
+  });
+
   it("lessons earn practice XP under the existing daily cap", () => {
     let s = onboarded();
     for (let i = 0; i < 3; i++) s = runLesson(s, "loops", () => true).state;
