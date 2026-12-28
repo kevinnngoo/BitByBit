@@ -59,4 +59,22 @@ describe("question bank", () => {
       expect(allowed.has(q.type), `${q.id} (${q.type}) needs checks`).toBe(true);
     }
   });
+
+  it("gives beginners enough to start every Python, JavaScript and SQL topic", () => {
+    for (const l of ["python", "javascript", "sql"] as const) {
+      for (const t of availableTopics(l)) {
+        const inTopic = questionsFor(l).filter((q) => q.topic === t.id);
+        expect(inTopic.length, t.id).toBeGreaterThanOrEqual(5);
+        expect(inTopic.filter((q) => q.difficulty === 1).length, `${t.id}: easy`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it("tests every option of the fill-in questions, right and wrong", () => {
+    for (const q of QUESTIONS.filter((q) => q.checks.some((c) => c.kind === "stdoutNot"))) {
+      expect(q.checks.filter((c) => c.kind === "stdout"), q.id).toHaveLength(1);
+      expect(q.checks, q.id).toHaveLength(q.options.length);
+      expect(q.code, q.id).toContain("____");
+    }
+  });
 });
