@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "verify:questions": "vitest run --config vitest.verify.config.mts",
     "test:e2e": "playwright test",
+    "test:e2e:accounts": "node scripts/e2e-accounts.mjs",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build",
     "build:static": "cross-env STATIC_EXPORT=1 next build"
   },

@@ -7,7 +7,7 @@ JavaScript or SQL, small habit goals, and a calendar that fills in as you show u
 computer and phone? Honest feedback, including "I stopped opening it", is the most useful kind.
 
 - **Link:** https://bitbybit-fawn.vercel.app
-- **Your invite:** you'll get an email from Supabase or BitByBit. The link in it signs you in. It expires, so use it within a day or ask me for a new one.
+- **Your invite:** you'll get an email from Supabase or BitByBit. Open the link and check that it shows your own email before you continue. It expires, so use it within a day or ask me for a new one.
 - **Cost:** everything is free during the beta. No payment details are ever asked for.
 - **Time:** about 15 minutes for the first session, then five minutes a day for a week or two if you're up for it.
 
@@ -17,7 +17,7 @@ computer and phone? Honest feedback, including "I stopped opening it", is the mo
 - [ ] Do the daily challenge. Did any question seem wrong or unclear? Use "Report" on that question.
 - [ ] Mark a habit as done for today, then undo it.
 - [ ] Open Practice and try a study plan or a few questions from the library.
-- [ ] Open your invite email and sign in. Check that what you did above is still there.
+- [ ] Open your invite email and sign in. Choose "Add my progress" when asked. Check that what you did above is still there.
 - [ ] Install the app: in Chrome or Edge, use the install icon at the right of the address bar.
 
 ## On your phone

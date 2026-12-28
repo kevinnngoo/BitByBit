@@ -5,6 +5,7 @@ import { getQuestion, QUESTIONS } from "@/content/bank";
 import { seededRandom } from "@/domain/challenge";
 import { PLAN } from "@/domain/plan";
 import { CodeBlock, CodeText } from "@/features/code/code-block";
+import { SIGNUPS_OPEN } from "@/lib/signups";
 import { cloudConfigured } from "@/sync/supabase";
 
 const PREVIEW_ID = "java-string-concat-order";
@@ -144,10 +145,13 @@ export default function LandingPage() {
                 If you&apos;re learning one of these languages, yes. Tell us which topics you&apos;ve covered and the daily challenge sticks to those.
               </Faq>
               <Faq q="Where is my data stored?">
-                In your browser by default, with no account needed. If you create an account, it&apos;s also synced so you can use BitByBit on any device.
+                In your browser by default, with no account needed. {SIGNUPS_OPEN ? "If you create an account," : "Accounts are invite-only during the beta. If you have one,"} your progress can also sync, so you can use BitByBit on any device.
                 You can export it or delete it anytime.
               </Faq>
-              <Faq q="Does it use AI to generate questions?">No. Daily challenges come from a curated, reviewed question bank, and no AI calls are made when you practice.</Faq>
+              <Faq q="Does it use AI?">
+                Questions are drafted with AI help and kept in a fixed bank, so everyone gets the same checked questions. For {verified} of {QUESTIONS.length}, we run the code to
+                confirm the answer. Nothing you do in the app is sent to an AI.
+              </Faq>
             </dl>
           </div>
         </section>

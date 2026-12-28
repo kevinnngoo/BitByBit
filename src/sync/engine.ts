@@ -6,11 +6,12 @@ import type { AppState } from "@/domain/types";
 import { actionContext, getState, onLocalChange, replaceState, resetAll } from "@/store/app-store";
 import { settleCredit } from "@/domain/state";
 import { localRepository, parseStoredState } from "@/storage/local";
-import { mergeStates } from "./merge";
+import { isEmptyState, mergeStates } from "./merge";
 import { ConflictError, OutdatedAppError, StateTooLargeError, push, reconcile, syncErrorMessage, type CloudAdapter } from "./reconcile";
 import { cloudConfigured, supabase } from "./supabase";
 import { clearEntitlement, refreshEntitlement } from "./plan";
-import { allSetAsides, expiredSetAsides, localDataOnSignIn, setAsideKey, setAsidesFor } from "./ownership";
+import { allSetAsides, expiredSetAsides, guestProgressNeedsConsent, localDataOnSignIn, setAsideKey, setAsidesFor } from "./ownership";
+import { SIGNUPS_OPEN } from "@/lib/signups";
 import { importBackup, type ImportResult } from "@/storage/import";
 
 /**
@@ -30,6 +31,11 @@ export interface SyncStatus {
   error?: string;
   /** A one-off explanation, e.g. that another account's progress was set aside on this device. */
   notice?: string;
+  /**
+   * A session arrived while this browser holds guest progress. Nothing syncs, and the app treats the
+   * person as signed out, until they answer (confirmClaim / declineClaim).
+   */
+  claim?: { email?: string };
 }
 
 const META_KEY = "bitbybit:sync-meta";
@@ -44,10 +50,17 @@ let busy = false;
 let pending = false;
 let pushTimer: number | undefined;
 let lastPullAt = 0;
+/** The account behind `status.claim`. `userId` stays null meanwhile, which is what stops every sync path. */
+let awaitingClaim: { uid: string; email?: string } | null = null;
 
 function setStatus(next: Partial<SyncStatus>) {
   status = { ...status, ...next };
   for (const l of listeners) l();
+}
+
+/** Current status outside React. */
+export function getSyncStatus(): SyncStatus {
+  return status;
 }
 
 export function useSyncStatus(): SyncStatus {
@@ -159,11 +172,41 @@ function schedulePush() {
   pushTimer = window.setTimeout(() => void run("push"), PUSH_DELAY_MS);
 }
 
+/**
+ * Every session passes through here, however it was created, so this is where guest progress is
+ * protected: a link made by someone else must not be able to pull it into their account.
+ * Checked on each auth event, so answering in one tab also settles the others.
+ */
+function onSession(uid: string, email?: string) {
+  const local = getState();
+  if (userId !== uid && guestProgressNeedsConsent(readMeta()?.userId ?? null, !local || isEmptyState(local))) {
+    awaitingClaim = { uid, email };
+    setStatus({ claim: { email } });
+    return;
+  }
+  signedIn(uid, email);
+}
+
+/** "Yes, add this device's progress to that account." */
+export function confirmClaim() {
+  if (!awaitingClaim) return;
+  const { uid, email } = awaitingClaim;
+  signedIn(uid, email);
+}
+
+/** "Not my account." Ends the session in this browser only; guest progress stays exactly as it was. */
+export async function declineClaim() {
+  if (!awaitingClaim) return;
+  await supabase()?.auth.signOut({ scope: "local" });
+  signedOut();
+}
+
 function signedIn(uid: string, email?: string) {
+  awaitingClaim = null;
   const changedUser = userId !== uid;
   if (changedUser) claimLocalData(uid);
   userId = uid;
-  setStatus({ email, phase: status.phase === "synced" && !changedUser ? "synced" : "syncing" });
+  setStatus({ email, claim: undefined, phase: status.phase === "synced" && !changedUser ? "synced" : "syncing" });
   if (changedUser) {
     void run("reconcile");
     void refreshEntitlement(uid);
@@ -239,8 +282,9 @@ export function refreshPlan() {
 
 function signedOut() {
   userId = null;
+  awaitingClaim = null;
   clearEntitlement();
-  setStatus({ phase: "signed-out", email: undefined, lastSyncedAt: undefined, error: undefined, notice: undefined });
+  setStatus({ phase: "signed-out", email: undefined, claim: undefined, lastSyncedAt: undefined, error: undefined, notice: undefined });
 }
 
 /** Start listening for auth changes. Safe to call many times. */
@@ -251,11 +295,11 @@ export function startSync() {
   void db.auth
     .getSession()
     .then(({ data }) => {
-      if (data.session) signedIn(data.session.user.id, data.session.user.email ?? undefined);
+      if (data.session) onSession(data.session.user.id, data.session.user.email ?? undefined);
     })
     .finally(() => setStatus({ authChecked: true }));
   db.auth.onAuthStateChange((_event, session) => {
-    if (session) signedIn(session.user.id, session.user.email ?? undefined);
+    if (session) onSession(session.user.id, session.user.email ?? undefined);
     else signedOut();
   });
   onLocalChange(() => schedulePush());
@@ -279,9 +323,6 @@ export async function sendMagicLink(email: string): Promise<{ ok: true } | { ok:
   });
   return error ? { ok: false, message: signInErrorMessage(error) } : { ok: true };
 }
-
-/** NEXT_PUBLIC_SIGNUPS_OPEN=1 lets anyone create an account. Supabase's "Allow new users to sign up" setting enforces it. */
-export const SIGNUPS_OPEN = process.env.NEXT_PUBLIC_SIGNUPS_OPEN === "1";
 
 export function signInErrorMessage(error: { message: string; code?: string; status?: number }): string {
   if (error.code === "otp_disabled" || error.code === "signup_disabled" || /signups? not allowed/i.test(error.message)) {
@@ -325,8 +366,11 @@ export async function deleteAccount(): Promise<{ ok: true } | { ok: false; messa
 
 export async function submitFeedback(input: { kind: "bug" | "idea" | "question" | "other"; message: string; questionId?: string }) {
   const db = supabase();
-  if (!db || !userId) return { ok: false as const, message: "Sign in to send feedback." };
-  const { error } = await db.from("feedback").insert({ kind: input.kind, message: input.message, question_id: input.questionId ?? null });
+  if (!db) return { ok: false as const, message: "Feedback isn't available on this site." };
+  // Guests go through a database function that limits how much they can send.
+  const { error } = userId
+    ? await db.from("feedback").insert({ kind: input.kind, message: input.message, question_id: input.questionId ?? null })
+    : await db.rpc("submit_guest_feedback", { p_kind: input.kind, p_message: input.message, p_question_id: input.questionId ?? null });
   if (error) return { ok: false as const, message: error.code === "54000" ? "You've sent a lot of feedback recently. Please try again later." : "Couldn't send. Please try again." };
   return { ok: true as const };
 }

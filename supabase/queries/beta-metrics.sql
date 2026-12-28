@@ -39,10 +39,10 @@ where day > current_date - 14
 order by count desc, last_seen desc
 limit 50;
 
--- 4. Feedback from testers, newest first (joins the sign-in email so you can reply).
-select f.created_at, f.kind, f.message, f.question_id, u.email
+-- 4. Feedback, newest first. Shows the sign-in email so you can reply; guests have none.
+select f.created_at, f.kind, f.message, f.question_id, coalesce(u.email, '(guest)') as sender
 from public.feedback f
-join auth.users u on u.id = f.user_id
+left join auth.users u on u.id = f.user_id
 order by f.created_at desc
 limit 100;
 

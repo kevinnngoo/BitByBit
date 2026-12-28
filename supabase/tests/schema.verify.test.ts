@@ -35,8 +35,10 @@ beforeAll(async () => {
       $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     grant usage on schema auth, public to anon, authenticated;
     grant execute on function auth.uid() to anon, authenticated;
-    alter default privileges in schema public grant select, insert, update, delete on tables to anon, authenticated;
-    alter default privileges in schema public grant usage on sequences to anon, authenticated;
+    -- Same defaults as a real Supabase project, so a forgotten revoke fails here first.
+    alter default privileges in schema public grant all on tables to anon, authenticated;
+    alter default privileges in schema public grant all on sequences to anon, authenticated;
+    alter default privileges in schema public grant all on functions to anon, authenticated;
     insert into auth.users values ('${ALICE}'), ('${BOB}');
   `);
   for (const file of readdirSync(MIGRATIONS).sort()) {
@@ -65,7 +67,7 @@ describe("user_state", () => {
     await as("authenticated", BOB, "select public.save_state($1::jsonb, 0)", [doc(7)]);
     const aliceSees = await as<{ user_id: string }>("authenticated", ALICE, "select user_id from public.user_state");
     expect(aliceSees.map((r) => r.user_id)).toEqual([ALICE]);
-    expect(await as("anon", null, "select * from public.user_state")).toEqual([]);
+    await expect(as("anon", null, "select * from public.user_state")).rejects.toThrow(/permission denied/);
   });
 
   it("blocks direct writes, even to your own row", async () => {
@@ -115,9 +117,15 @@ describe("feedback", () => {
     await as("authenticated", ALICE, "insert into public.feedback (kind, message) values ('idea', 'More SQL questions')");
     await expect(
       as("authenticated", ALICE, `insert into public.feedback (user_id, kind, message) values ('${BOB}', 'bug', 'spoofed')`),
-    ).rejects.toThrow(/row-level security/);
+    ).rejects.toThrow(/permission denied/);
     await expect(as("anon", null, "insert into public.feedback (kind, message) values ('bug', 'x')")).rejects.toThrow(/row-level security|permission denied|null value/);
-    expect(await as("authenticated", ALICE, "select * from public.feedback")).toEqual([]);
+    await expect(as("authenticated", ALICE, "select * from public.feedback")).rejects.toThrow(/permission denied/);
+  });
+
+  it("won't take a made-up date, which would dodge the hourly limit", async () => {
+    await expect(
+      as("authenticated", ALICE, "insert into public.feedback (kind, message, created_at) values ('bug', 'x', '2001-01-01')"),
+    ).rejects.toThrow(/permission denied/);
   });
 
   it("rate limits bursts", async () => {
@@ -142,7 +150,7 @@ describe("entitlements", () => {
     await db.exec(`insert into public.entitlements (user_id, plan, status) values ('${ALICE}', 'pro', 'active'), ('${BOB}', 'free', 'canceled')`);
     const aliceSees = await as<{ user_id: string; plan: string }>("authenticated", ALICE, "select user_id, plan from public.entitlements");
     expect(aliceSees).toEqual([{ user_id: ALICE, plan: "pro" }]);
-    expect(await as("anon", null, "select * from public.entitlements")).toEqual([]);
+    await expect(as("anon", null, "select * from public.entitlements")).rejects.toThrow(/permission denied/);
     await expect(as("authenticated", BOB, `update public.entitlements set plan = 'pro' where user_id = '${BOB}'`)).rejects.toThrow(/permission denied/);
     await expect(as("authenticated", BOB, `insert into public.entitlements (user_id, plan, status) values ('${BOB}', 'pro', 'active')`)).rejects.toThrow(/permission denied/);
     await expect(as("authenticated", ALICE, `delete from public.entitlements where user_id = '${ALICE}'`)).rejects.toThrow(/permission denied/);
@@ -191,5 +199,122 @@ describe("beta telemetry", () => {
     expect(rows.rows).toEqual([{ count: 2, len: 300 }]);
     await expect(as("anon", null, "select * from public.client_errors")).rejects.toThrow(/permission denied/);
     await expect(as("authenticated", BOB, "delete from public.client_errors")).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe("least privilege", () => {
+  it("gives the browser roles exactly the table access the app uses", async () => {
+    // The whole list on purpose: any new grant, on any table, has to be added here deliberately.
+    const { rows } = await db.query<{ access: string }>(`
+      select r.rolname || ' ' || p.priv || ' ' || c.relname as access
+        from pg_class c
+        cross join (values ('anon'), ('authenticated')) r(rolname)
+        cross join (values ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')) p(priv)
+       where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v', 'm', 'p')
+         and has_table_privilege(r.rolname, c.oid, p.priv)
+       order by 1`);
+    expect(rows.map((r) => r.access)).toEqual(["authenticated SELECT entitlements", "authenticated SELECT user_state"]);
+    const columns = await db.query<{ access: string }>(`
+      select grantee || ' ' || privilege_type || ' ' || table_name || '.' || column_name as access
+        from information_schema.column_privileges
+       where table_schema = 'public' and grantee in ('anon', 'authenticated') and privilege_type <> 'SELECT' order by 1`);
+    expect(columns.rows.map((r) => r.access)).toEqual([
+      "authenticated INSERT feedback.kind",
+      "authenticated INSERT feedback.message",
+      "authenticated INSERT feedback.question_id",
+    ]);
+  });
+
+  it("lets the browser roles call only the functions meant for them", async () => {
+    const { rows } = await db.query<{ access: string }>(`
+      select r.rolname || ' ' || p.proname as access
+        from pg_proc p cross join (values ('anon'), ('authenticated')) r(rolname)
+       where p.pronamespace = 'public'::regnamespace and has_function_privilege(r.rolname, p.oid, 'EXECUTE') order by 1`);
+    expect(rows.map((r) => r.access)).toEqual([
+      "anon record_metric",
+      "anon report_client_error",
+      "anon submit_guest_feedback",
+      "authenticated delete_my_account",
+      "authenticated record_metric",
+      "authenticated report_client_error",
+      "authenticated save_state",
+      "authenticated submit_guest_feedback",
+    ]);
+  });
+
+  it("has row-level security on every table, and starts new tables closed", async () => {
+    const open = await db.query("select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity");
+    expect(open.rows).toEqual([]);
+    await db.exec("create table public.future_table (id int)");
+    try {
+      await expect(as("authenticated", ALICE, "select * from public.future_table")).rejects.toThrow(/permission denied/);
+      await expect(as("anon", null, "truncate public.future_table")).rejects.toThrow(/permission denied/);
+    } finally {
+      await db.exec("drop table public.future_table");
+    }
+  });
+});
+
+describe("guest feedback", () => {
+  const CALL = "select public.submit_guest_feedback($1, $2, $3)";
+  const send = (ip: string | null, message = "The timer is confusing", kind = "bug") =>
+    db
+      .exec(`select set_config('request.headers', '${JSON.stringify(ip === null ? {} : { "cf-connecting-ip": ip, "x-forwarded-for": "6.6.6.6" })}', false)`)
+      .then(() => as("anon", null, CALL, [kind, message, null]));
+
+  beforeAll(async () => {
+    await db.exec("delete from public.feedback");
+  });
+
+  it("stores a guest's message with no user and no network address", async () => {
+    await send("203.0.113.7", "  Trim me  ");
+    const { rows } = await db.query<{ user_id: string | null; message: string }>("select user_id, message from public.feedback");
+    expect(rows).toEqual([{ user_id: null, message: "Trim me" }]);
+    const kept = JSON.stringify((await db.query("select * from public.guest_feedback_senders")).rows) + JSON.stringify((await db.query("select * from public.guest_feedback_days")).rows);
+    expect(kept).not.toContain("203.0.113.7");
+  });
+
+  it("limits each network to 10 a day without blocking others", async () => {
+    for (let i = 0; i < 9; i++) await send("203.0.113.7");
+    await expect(send("203.0.113.7")).rejects.toThrow(/rate limit/);
+    await send("203.0.113.8");
+  });
+
+  it("counts a whole IPv6 network as one sender, since one person can use millions of its addresses", async () => {
+    for (let i = 1; i <= 10; i++) await send(`2001:db8:1:2::${i}`);
+    await expect(send("2001:db8:1:2:ffff::1")).rejects.toThrow(/rate limit/);
+    await send("2001:db8:1:3::1");
+  });
+
+  it("still works, under the overall cap, when the address is missing or nonsense", async () => {
+    await send(null);
+    await send("not-an-address");
+  });
+
+  it("stops at 200 a day overall", async () => {
+    await db.exec("update public.guest_feedback_days set total = 200");
+    await expect(send("198.51.100.1")).rejects.toThrow(/rate limit/);
+    await db.exec("update public.guest_feedback_days set total = 20");
+  });
+
+  it("rejects empty, oversized and unknown kinds of message", async () => {
+    await expect(send("198.51.100.2", "   ")).rejects.toThrow(/check constraint/);
+    await expect(send("198.51.100.2", "x".repeat(2001))).rejects.toThrow(/check constraint/);
+    await expect(send("198.51.100.2", "hi", "spam")).rejects.toThrow(/check constraint/);
+  });
+
+  it("forgets yesterday's senders and key", async () => {
+    await db.exec(`
+      delete from public.guest_feedback_days;
+      insert into public.guest_feedback_days (day, total) values ((now() at time zone 'utc')::date - 1, 200);
+      insert into public.guest_feedback_senders (day, sender, count) values ((now() at time zone 'utc')::date - 1, 'old', 10)`);
+    await send("203.0.113.7");
+    const { rows } = await db.query<{ n: number }>("select (select count(*) from public.guest_feedback_days)::int + (select count(*) from public.guest_feedback_senders)::int as n");
+    expect(rows).toEqual([{ n: 2 }]);
+  });
+
+  it("keeps the table itself closed to guests", async () => {
+    await expect(as("anon", null, "insert into public.feedback (kind, message) values ('bug', 'x')")).rejects.toThrow(/permission denied/);
+    await expect(as("anon", null, "select * from public.guest_feedback_days")).rejects.toThrow(/permission denied/);
   });
 });

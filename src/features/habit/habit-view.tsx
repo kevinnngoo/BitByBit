@@ -3,7 +3,7 @@
 import { ArrowLeft, Flame, NotebookPen, Timer } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { HabitIcon } from "@/components/habit-icon";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, Pill, SectionTitle } from "@/components/ui/primitives";
@@ -163,9 +163,7 @@ function HabitPage({ state, habit, today }: { state: AppState; habit: Habit; tod
 
       <Card>
         <SectionTitle>Calendar</SectionTitle>
-        <ScrollToEnd>
-          <BitCalendar state={state} habits={[habit]} today={today} weekStartsOn={weekStartsOn} weeks={calendarWeeks} interactive={false} />
-        </ScrollToEnd>
+        <BitCalendar state={state} habits={[habit]} today={today} weekStartsOn={weekStartsOn} weeks={calendarWeeks} interactive={false} />
       </Card>
 
       <section aria-labelledby="journal-title" className="flex flex-col gap-3">
@@ -284,18 +282,3 @@ function Stat({ label, value, hint, icon }: { label: string; value: string; hint
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const fmt = (n: number) => (Number.isInteger(n) ? n.toLocaleString("en-US") : n.toFixed(1));
-
-/** Wide calendars open on the most recent weeks. */
-function ScrollToEnd({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    ref.current?.querySelectorAll<HTMLElement>(".overflow-x-auto").forEach((el) => {
-      el.scrollLeft = el.scrollWidth;
-    });
-  });
-  return (
-    <div ref={ref}>
-      {children}
-    </div>
-  );
-}

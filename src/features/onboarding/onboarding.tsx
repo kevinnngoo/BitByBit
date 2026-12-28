@@ -10,19 +10,11 @@ import { BitProgress, inputClass } from "@/components/ui/primitives";
 import { availableTopics } from "@/content/bank";
 import { LANGUAGE_LIST, LANGUAGES, type LanguageId } from "@/content/languages";
 import { completeOnboarding, DEFAULT_CODING_IDENTITY, fullCodingMinutes } from "@/domain/state";
-import type { CareerGoal, Schedule } from "@/domain/types";
+import type { Schedule } from "@/domain/types";
 import { cn } from "@/lib/cn";
+import { SIGNUPS_OPEN } from "@/lib/signups";
 import { cloudConfigured } from "@/sync/supabase";
 import { dispatch, useStore } from "@/store/app-store";
-
-const GOALS: { id: CareerGoal; label: string }[] = [
-  { id: "first-job", label: "Land my first developer job" },
-  { id: "better-job", label: "Move to a better tech job" },
-  { id: "interviews", label: "Prepare for technical interviews" },
-  { id: "school", label: "Do well in my CS classes" },
-  { id: "level-up", label: "Get stronger at my current job" },
-  { id: "curious", label: "Just keep learning" },
-];
 
 type Level = "new" | "fundamentals" | "custom" | "mix";
 /** Topic presets for a level, built from the language's curriculum (the first unit = its fundamentals). */
@@ -63,7 +55,6 @@ export function Onboarding() {
   const snap = useStore();
   const router = useRouter();
   const [step, setStep] = useState(0);
-  const [goal, setGoal] = useState<CareerGoal | undefined>();
   const [language, setLanguage] = useState<LanguageId>("java");
   const [level, setLevel] = useState<Level>("fundamentals");
   const [topics, setTopics] = useState<string[]>([]);
@@ -92,7 +83,6 @@ export function Onboarding() {
         s,
         {
           displayName: name,
-          careerGoal: goal,
           language,
           learningTopics: topicsFor(level),
           dailyMinutes: minutes,
@@ -141,10 +131,10 @@ export function Onboarding() {
                 Get started <ArrowRight size={18} aria-hidden="true" />
               </Button>
             </div>
-            <p className="text-xs text-faint">No account needed yet. Your progress is saved in this browser.</p>
+            <p className="text-xs text-faint">No account needed. Your progress is saved in this browser.</p>
             {cloudConfigured && (
               <p className="text-sm text-muted">
-                Already have an account?{" "}
+                {SIGNUPS_OPEN ? "Already have an account?" : "Have an account or an invite?"}{" "}
                 <Link href="/sign-in" className="font-medium text-accent underline-offset-4 hover:underline">
                   Sign in
                 </Link>
@@ -154,16 +144,7 @@ export function Onboarding() {
         )}
 
         {step === 1 && (
-          <Step title="What are you working toward?" hint="This helps us pick the right questions. You can skip it.">
-            <ChoiceList>
-              {GOALS.map((g) => (
-                <Choice key={g.id} selected={goal === g.id} onClick={() => setGoal(goal === g.id ? undefined : g.id)}>
-                  {g.label}
-                </Choice>
-              ))}
-            </ChoiceList>
-            <h2 className="mt-8 font-display text-lg font-semibold">What do you want to practice?</h2>
-            <p className="mt-1 text-sm text-muted">Pick one to start. Your progress in each language is kept if you switch later.</p>
+          <Step title="What do you want to practice?" hint="Pick one to start. Your progress in each language is kept if you switch later.">
             <div className="mt-3 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Language">
               {LANGUAGE_LIST.map((l) => (
                 <button

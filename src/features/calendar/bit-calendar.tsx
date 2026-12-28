@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { AppState, Habit } from "@/domain/types";
 import { formatDate, type LocalDate, type Weekday } from "@/lib/dates";
 import { cn } from "@/lib/cn";
@@ -80,6 +80,14 @@ export function BitCalendar({
   const gap = Math.max(2, Math.round(cellSize / 4.5));
   const [focusDate, setFocusDate] = useState<LocalDate>(selected ?? today);
   const gridRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  // On narrow screens, open on the latest weeks (today is always in the last column). Runs only when
+  // the range changes, so it never pulls someone back while they look at older months.
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollLeft = el.scrollWidth;
+  }, [weeks, cellSize, today]);
 
   const flat = data.flatMap((w) => w.days);
   const indexOf = (d: LocalDate) => flat.findIndex((x) => x.date === d);
@@ -102,7 +110,7 @@ export function BitCalendar({
   const monthLabels = monthLabelsFor(data.map((w) => w.days[0].date));
 
   return (
-    <div className="overflow-x-auto pb-1">
+    <div ref={scrollRef} className="overflow-x-auto pb-1">
       <div className="inline-flex flex-col" style={{ gap }}>
         <div className="flex pl-5" style={{ gap }} aria-hidden="true">
           {monthLabels.map((m, i) => (

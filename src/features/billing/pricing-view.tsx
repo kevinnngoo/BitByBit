@@ -10,6 +10,7 @@ import { Pill } from "@/components/ui/primitives";
 import { LANGUAGE_LIST } from "@/content/languages";
 import { PLAN, type BillingInterval } from "@/domain/plan";
 import { cn } from "@/lib/cn";
+import { SIGNUPS_OPEN } from "@/lib/signups";
 import { useSyncStatus } from "@/sync/engine";
 import { billingEnabled, openBillingPortal, startCheckout, usePlan } from "@/sync/plan";
 
@@ -19,7 +20,7 @@ const FREE_FEATURES = [
   "Focus timer and coding session log",
   "The full learning path in one language (switch once a week)",
   `${PLAN.free.practiceSessionsPerDay} practice lessons or reviews a day`,
-  "Sync across devices with a free account",
+  SIGNUPS_OPEN ? "Sync across devices with a free account" : "Sync across devices with a free account (invite-only during the beta)",
 ];
 
 const PRO_FEATURES = [

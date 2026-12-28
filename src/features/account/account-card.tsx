@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Card, Pill, inputClass } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
-import { SIGNUPS_OPEN, deleteAccount, sendMagicLink, signOut, submitFeedback, useSyncStatus } from "@/sync/engine";
+import { SIGNUPS_OPEN } from "@/lib/signups";
+import { confirmClaim, declineClaim, deleteAccount, sendMagicLink, signOut, submitFeedback, useSyncStatus } from "@/sync/engine";
 
 const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL;
 
@@ -32,6 +33,8 @@ export function AccountCard() {
     );
   }
 
+  if (sync.claim) return <ClaimCard email={sync.claim.email} />;
+
   if (!sync.email) {
     return (
       <Card>
@@ -39,7 +42,7 @@ export function AccountCard() {
           <Cloud size={18} aria-hidden="true" /> Save your progress to an account
         </p>
         <p className="mt-1 text-sm text-muted">
-          {SIGNUPS_OPEN ? "Sign in with a link sent to your email. No password." : "Accounts are invite-only during the beta. If you've been invited, enter that email for a sign-in link. No password."} Your progress on this device is kept and synced.
+          {SIGNUPS_OPEN ? "Sign in with a link sent to your email. No password." : "Accounts are invite-only during the beta. If you've been invited, enter that email for a sign-in link. No password."} Progress on this device is added only if you say so.
         </p>
         {sent ? (
           <p className="mt-4 rounded-lg bg-accent-soft px-3 py-2.5 text-sm text-ink" role="status">
@@ -161,6 +164,38 @@ export function AccountCard() {
   );
 }
 
+/** Asked before guest progress joins an account, whichever way the session arrived. */
+function ClaimCard({ email }: { email?: string }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <Card>
+      <p className="flex items-center gap-2 font-semibold">
+        <Cloud size={18} aria-hidden="true" /> Add this device&apos;s progress to your account?
+      </p>
+      <p className="mt-1 text-sm text-muted">
+        You&apos;re signing in as <strong className="wrap-anywhere text-ink">{email ?? "an account with no email"}</strong>. Your habits, answers and journal notes on this
+        device will be saved to that account. Only continue if it&apos;s yours.
+      </p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button disabled={busy} onClick={confirmClaim}>
+          Add my progress
+        </Button>
+        <Button
+          variant="secondary"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            await declineClaim();
+          }}
+        >
+          Not my account
+        </Button>
+      </div>
+      <p className="mt-3 text-xs text-faint">If you choose &ldquo;Not my account&rdquo;, you&apos;ll be signed out and your progress stays on this device.</p>
+    </Card>
+  );
+}
+
 export function FeedbackCard() {
   const sync = useSyncStatus();
   const [kind, setKind] = useState<"bug" | "idea" | "question" | "other">("idea");
@@ -169,21 +204,21 @@ export function FeedbackCard() {
   const [busy, setBusy] = useState(false);
   const ids = { kind: useId(), message: useId() };
   const signedIn = !!sync.email;
-  const canSend = signedIn || !!SUPPORT_EMAIL;
+  const online = sync.phase !== "disabled";
 
   return (
     <Card>
       <p className="font-semibold">Send feedback</p>
       <p className="mt-1 text-sm text-muted">Bugs, ideas, confusing questions: it all helps shape what gets built next.</p>
-      {!canSend ? (
-        <p className="mt-3 text-sm text-muted">{sync.phase === "disabled" ? "Feedback sending opens with accounts." : "Sign in above to send feedback."}</p>
+      {!online && !SUPPORT_EMAIL ? (
+        <p className="mt-3 text-sm text-muted">Feedback isn&apos;t available on this copy of the site.</p>
       ) : (
         <form
           className="mt-4 flex flex-col gap-3"
           onSubmit={async (e) => {
             e.preventDefault();
             if (!message.trim()) return;
-            if (!signedIn) {
+            if (!online) {
               window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`BitByBit ${kind}`)}&body=${encodeURIComponent(message)}`;
               return;
             }
@@ -211,9 +246,12 @@ export function FeedbackCard() {
             </label>
             <textarea id={ids.message} required maxLength={2000} className={cn(inputClass, "h-24 resize-none py-2")} value={message} onChange={(e) => setMessage(e.target.value)} />
           </div>
+          {online && !signedIn && (
+            <p className="text-xs text-faint">You&apos;re a guest, so this is sent without your name and we can&apos;t reply. Please leave out personal details.</p>
+          )}
           <div className="flex items-center gap-3">
             <Button type="submit" disabled={busy || !message.trim()}>
-              {signedIn ? (busy ? "Sending…" : "Send") : "Open email"}
+              {online ? (busy ? "Sending…" : "Send") : "Open email"}
             </Button>
             {result && (
               <span className="text-sm text-muted" role="status">

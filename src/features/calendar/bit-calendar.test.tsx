@@ -1,5 +1,5 @@
 import { render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { completeOnboarding, createInitialState, setManualCompletion } from "@/domain/state";
 import { ctxFor } from "@/domain/test-helpers";
 import type { AppState } from "@/domain/types";
@@ -47,5 +47,20 @@ describe("Bit Calendar fill moment", () => {
     expect(container.querySelectorAll("[data-fill-moment]")).toHaveLength(1);
     rerender(calendar(s));
     expect(container.querySelector("[data-fill-moment]")).toBeNull();
+  });
+});
+
+describe("Bit Calendar on a narrow screen", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("opens on the latest weeks, and stays put when the person scrolls back", () => {
+    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(900);
+    const s = onboarded();
+    const { container, rerender } = render(calendar(s));
+    const scroller = container.querySelector<HTMLElement>(".overflow-x-auto")!;
+    expect(scroller.scrollLeft).toBe(900);
+    scroller.scrollLeft = 40;
+    rerender(calendar(setManualCompletion(s, s.habits[0].id, TODAY, "minimum", ctxFor(TODAY))));
+    expect(scroller.scrollLeft).toBe(40);
   });
 });

@@ -25,3 +25,5 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      # Sign-in links and guest feedback, against a fake backend (rebuilds the app with accounts on).
+      - run: npm run test:e2e:accounts
