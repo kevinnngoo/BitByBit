@@ -45,3 +45,14 @@ test("the app is installable: manifest, icons and service worker are served", as
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/manifest.webmanifest");
   await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
 });
+
+test("the Progress calendar opens with today in view", async ({ page }) => {
+  await page.goto("/start");
+  await page.getByRole("button", { name: "Get started" }).click();
+  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Start my first challenge" }).click();
+  await expect(page).toHaveURL(/\/challenge/);
+  await page.goto("/progress");
+  const today = page.getByRole("gridcell", { selected: true });
+  await expect(today).toBeInViewport({ ratio: 0.9 });
+});
