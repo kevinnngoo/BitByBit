@@ -101,7 +101,7 @@ Checked on Resend's and Supabase's sites on 2026-12-07.
 
 ## 10. Error monitoring and beta analytics (built in, no third parties)
 
-Both write to Supabase through two functions. Nobody can read them back through the app; you read them in the SQL editor with `supabase/queries/beta-metrics.sql`.
+Both write to Supabase through two functions. Nobody can read them back through the app; you read them in the SQL editor with `supabase/queries/beta-metrics.sql`. For whether people are learning, use `supabase/queries/learning.sql` (`docs/LEARNING_METRICS.md`).
 
 - **Daily counters**, at most once per device per day:
   - active days, and active days in the installed app

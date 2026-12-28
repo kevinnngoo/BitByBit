@@ -59,6 +59,6 @@ the app reads it on sign-in and focus. Free-plan limits are enforced in the clie
 
 ## Adding questions
 Java: `src/content/java-questions*.ts` with `predict()`/`choice()`. Python, JavaScript, SQL:
-`src/content/{python,js,sql}-questions.ts` with `predictPy`/`predictJs`/`predictSql`/`choiceIn` from
+`src/content/{python,js,sql}-questions*.ts` with `predictPy`/`predictJs`/`predictSql`, `fillPy`/`fillJs`/`fillSql` or `choiceIn` from
 `src/content/helpers.ts`; the snippet shown is generated from exactly what's run. SQL questions declare their
 tables, which are shown above the query and created before it runs. Run `npm run verify:questions` before committing.

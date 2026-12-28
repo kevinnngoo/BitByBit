@@ -17,7 +17,7 @@ Progress screen with filters and day detail.
 ## ✅ Phase 3: Expanded coding experience
 Topic practice, mistake review, light spaced repetition, topic standings, session logging,
 focus timer, 118 verified questions, achievements, weekly recap.
-Later: smarter spaced repetition, difficulty preferences, 200+ questions.
+Done since: spaced review and level-aware selection, 349 questions (`docs/CURRICULUM.md`).
 
 ## ✅ Phase 4: Production foundation
 Supabase schema + RLS (tested), magic-link auth (invite-only), guest→account sync, account deletion,

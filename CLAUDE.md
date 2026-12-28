@@ -58,7 +58,9 @@ Next 16 differs from older versions: read `node_modules/next/dist/docs/` before 
 ## Content rules
 - Questions are original. Never copy course/platform question banks.
 - Code questions need `checks` that pass `npm run verify:questions` (JDK, python3, Node, PGlite). Bump `version` when an answer changes.
-- Use the helpers (`predict`, `predictPy`, `predictJs`, `predictSql`, `choiceIn`) so the shown code is the verified code.
+- Use the helpers (`predict`, `predictPy`, `predictJs`, `predictSql`, `choiceIn`) so the shown code is the verified code. For fill-in
+  questions use `fillPy`, `fillJs`, `fillSql`: they run every option and fail if a wrong one works.
+- Follow the writing rules in `docs/CURRICULUM.md`: rule, how it applies here, why the tempting wrong answer is wrong.
 - No live AI calls for daily challenges.
 
 ## Security & privacy
